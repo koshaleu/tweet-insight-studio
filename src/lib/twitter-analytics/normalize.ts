@@ -38,11 +38,9 @@ export function normalizePost(
 
   const extMedia = (raw.extended_entities as { media?: unknown[] } | null)?.media;
   const entMedia = (raw.entities as { media?: unknown[] } | null)?.media;
-  const media_count = Array.isArray(extMedia)
-    ? extMedia.length
-    : Array.isArray(entMedia)
-      ? entMedia.length
-      : 0;
+  const rawMedia = Array.isArray(extMedia) ? extMedia : Array.isArray(entMedia) ? entMedia : [];
+  const media = rawMedia.map(mapMediaItem).filter((m): m is NonNullable<typeof m> => m !== null);
+  const media_count = media.length;
   const has_media = media_count > 0;
 
   const { iso, date, ts } = safeDate(raw.created_at);
