@@ -37,7 +37,7 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-type Section = "overview" | "rankings" | "explorer" | "patterns" | "diagnostics";
+type Section = "overview" | "rankings" | "explorer" | "patterns" | "media" | "diagnostics";
 type Scope = "global" | "per_account";
 
 interface RankingDef {
