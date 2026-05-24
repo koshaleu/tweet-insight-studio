@@ -1,4 +1,5 @@
 import type { Filters, PostLabel } from "@/lib/twitter-analytics";
+import { HOOK_TYPES, FORMAT_TYPES } from "@/lib/twitter-analytics";
 import { X } from "lucide-react";
 
 interface Props {
@@ -6,6 +7,7 @@ interface Props {
   update: <K extends keyof Filters>(k: K, v: Filters[K]) => void;
   reset: () => void;
   languages: string[];
+  accounts: string[];
   allLabels: PostLabel[];
   matched: number;
   total: number;
@@ -16,6 +18,7 @@ export function FilterBar({
   update,
   reset,
   languages,
+  accounts,
   allLabels,
   matched,
   total,
@@ -48,6 +51,22 @@ export function FilterBar({
             className="input"
           />
         </Field>
+        {accounts.length > 1 && (
+          <Field label="Account">
+            <select
+              value={filters.account}
+              onChange={(e) => update("account", e.target.value as Filters["account"])}
+              className="input"
+            >
+              <option value="all">All</option>
+              {accounts.map((a) => (
+                <option key={a} value={a}>
+                  @{a}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field label="Language">
           <select
             value={filters.lang}
@@ -82,6 +101,34 @@ export function FilterBar({
             <option value="all">All</option>
             <option value="original">Original</option>
             <option value="quote">Quote</option>
+          </select>
+        </Field>
+        <Field label="Hook">
+          <select
+            value={filters.hookType}
+            onChange={(e) => update("hookType", e.target.value as Filters["hookType"])}
+            className="input"
+          >
+            <option value="all">All</option>
+            {HOOK_TYPES.map((h) => (
+              <option key={h} value={h}>
+                {h}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Format">
+          <select
+            value={filters.formatType}
+            onChange={(e) => update("formatType", e.target.value as Filters["formatType"])}
+            className="input"
+          >
+            <option value="all">All</option>
+            {FORMAT_TYPES.map((f) => (
+              <option key={f} value={f}>
+                {f}
+              </option>
+            ))}
           </select>
         </Field>
         <Field label="Min views">

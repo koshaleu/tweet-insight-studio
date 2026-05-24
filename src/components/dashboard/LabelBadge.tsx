@@ -9,9 +9,10 @@ const LABEL_STYLES: Record<PostLabel, string> = {
   "Regular Post": "bg-muted text-muted-foreground border-border",
 };
 
-export function LabelBadge({ label }: { label: PostLabel }) {
+export function LabelBadge({ label, title }: { label: PostLabel; title?: string }) {
   return (
     <span
+      title={title}
       className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${LABEL_STYLES[label]}`}
     >
       {label}
