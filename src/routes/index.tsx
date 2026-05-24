@@ -337,6 +337,15 @@ function Dashboard() {
 
             {section === "patterns" && <PatternsView posts={filtered} />}
 
+            {section === "media" && (
+              <MediaView
+                filtered={filtered}
+                allPosts={result.posts}
+                totalCount={result.posts.length}
+                bookmarksReliable={result.summary.bookmark_reliable}
+              />
+            )}
+
             {section === "diagnostics" && <DiagnosticsView result={result} />}
           </>
         )}
