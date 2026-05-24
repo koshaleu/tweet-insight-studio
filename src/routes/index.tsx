@@ -271,6 +271,7 @@ function Dashboard() {
                 ["rankings", "Rankings", Trophy],
                 ["explorer", "Explorer", Table2],
                 ["patterns", "Patterns", Activity],
+                ["media", "Media", Images],
                 ["diagnostics", "Diagnostics", Wrench],
               ] as const).map(([key, label, Icon]) => (
                 <button
