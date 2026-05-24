@@ -2,10 +2,12 @@ import type { ScoredPost } from "./types";
 
 const POSTS_COLUMNS: (keyof ScoredPost)[] = [
   "id",
+  "url",
+  "account_handle",
+  "account_name",
   "created_at",
   "created_date",
   "text",
-  "url",
   "lang",
   "views",
   "likes",
@@ -13,8 +15,8 @@ const POSTS_COLUMNS: (keyof ScoredPost)[] = [
   "retweets",
   "quotes",
   "bookmarks",
+  "has_bookmark_data",
   "has_media",
-  "media_count",
   "is_quote_status",
   "text_length",
   "word_count",
@@ -34,18 +36,16 @@ const POSTS_COLUMNS: (keyof ScoredPost)[] = [
   "overall_score",
   "idea_quality_score",
   "virality_score",
-  "amplification_score",
   "conversation_score",
-  "like_rate_score",
-  "reply_rate_score",
-  "retweet_rate_score",
-  "quote_rate_score",
-  "bookmark_rate_score",
-  "engagement_rate_score",
-  "weighted_engagement_rate_score",
+  "amplification_score",
   "is_statistically_reliable",
   "primary_post_type",
   "post_labels",
+  "label_reason",
+  "reuse_recommendation",
+  "hookType",
+  "contentJob",
+  "formatType",
 ];
 
 function csvCell(v: unknown): string {
@@ -65,9 +65,16 @@ export function toCSV<T>(rows: T[], columns: (keyof T)[]): string {
 }
 
 export function postsToCSV(posts: ScoredPost[]): string {
-  return toCSV(posts, POSTS_COLUMNS);
+  // include score breakdown as JSON column
+  const enriched = posts.map((p) => ({
+    ...p,
+    scoreBreakdownJson: JSON.stringify(p.breakdowns),
+  }));
+  return toCSV(enriched as unknown as ScoredPost[], [
+    ...POSTS_COLUMNS,
+    "scoreBreakdownJson" as keyof ScoredPost,
+  ]);
 }
-
 
 export function download(filename: string, content: string, mime = "text/csv;charset=utf-8") {
   const blob = new Blob([content], { type: mime });
