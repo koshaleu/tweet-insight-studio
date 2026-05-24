@@ -1,4 +1,5 @@
-import type { NormalizedPost, RawPost } from "./types";
+import { classifyContent } from "./classify-content";
+import type { ContentClassification, NormalizedPost, RawPost } from "./types";
 
 function toInt(v: unknown): number {
   if (v === null || v === undefined || v === "") return 0;
@@ -14,11 +15,21 @@ function safeDate(s: string | undefined): { iso: string; date: string; ts: numbe
   if (!s) return { iso: "", date: "", ts: 0 };
   const d = new Date(s);
   if (isNaN(d.getTime())) return { iso: s, date: "", ts: 0 };
-  const date = d.toISOString().slice(0, 10);
-  return { iso: d.toISOString(), date, ts: d.getTime() };
+  return { iso: d.toISOString(), date: d.toISOString().slice(0, 10), ts: d.getTime() };
 }
 
-export function normalizePost(raw: RawPost): NormalizedPost | null {
+function detectAccount(raw: RawPost): { handle: string; name: string } {
+  const u = raw.user;
+  if (!u) return { handle: "", name: "" };
+  const handle =
+    u.core?.screen_name ?? u.screen_name ?? "";
+  const name = u.core?.name ?? u.name ?? "";
+  return { handle: handle ? String(handle) : "", name: name ? String(name) : "" };
+}
+
+export function normalizePost(
+  raw: RawPost,
+): (NormalizedPost & ContentClassification) | null {
   const id = raw.id_str ? String(raw.id_str) : "";
   if (!id) return null;
 
@@ -35,8 +46,14 @@ export function normalizePost(raw: RawPost): NormalizedPost | null {
   const has_media = media_count > 0;
 
   const { iso, date, ts } = safeDate(raw.created_at);
+  const { handle, name } = detectAccount(raw);
 
-  return {
+  const has_bookmark_data =
+    raw.bookmark_count !== undefined &&
+    raw.bookmark_count !== null &&
+    Number.isFinite(Number(raw.bookmark_count));
+
+  const base: NormalizedPost = {
     id,
     created_at: iso,
     created_date: date,
@@ -55,21 +72,50 @@ export function normalizePost(raw: RawPost): NormalizedPost | null {
     is_quote_status: Boolean(raw.is_quote_status),
     text_length: cleanText.length,
     word_count: cleanText.split(/\s+/).filter(Boolean).length,
+    has_bookmark_data,
+    account_handle: handle,
+    account_name: name,
   };
+
+  const cls = classifyContent(base);
+  return { ...base, ...cls };
 }
 
-export function normalizeAll(raws: unknown): { posts: NormalizedPost[]; skipped: number } {
-  if (!Array.isArray(raws)) return { posts: [], skipped: 0 };
-  const posts: NormalizedPost[] = [];
+export interface NormalizeOutput {
+  posts: (NormalizedPost & ContentClassification)[];
+  skipped: number;
+  duplicates: number;
+}
+
+/** Accepts a JSON array, or an array of arrays (multiple files merged). */
+export function normalizeAll(raws: unknown): NormalizeOutput {
+  const flat: unknown[] = [];
+  if (Array.isArray(raws)) {
+    for (const item of raws) {
+      if (Array.isArray(item)) flat.push(...item);
+      else flat.push(item);
+    }
+  }
+  const seen = new Set<string>();
+  const posts: (NormalizedPost & ContentClassification)[] = [];
   let skipped = 0;
-  for (const r of raws) {
+  let duplicates = 0;
+  for (const r of flat) {
     try {
       const n = normalizePost(r as RawPost);
-      if (n) posts.push(n);
-      else skipped++;
+      if (!n) {
+        skipped++;
+        continue;
+      }
+      if (seen.has(n.id)) {
+        duplicates++;
+        continue;
+      }
+      seen.add(n.id);
+      posts.push(n);
     } catch {
       skipped++;
     }
   }
-  return { posts, skipped };
+  return { posts, skipped, duplicates };
 }

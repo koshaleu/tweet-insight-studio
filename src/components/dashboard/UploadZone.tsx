@@ -10,15 +10,24 @@ export function UploadZone({ onLoad, error }: Props) {
   const [dragOver, setDragOver] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleFile = useCallback(
-    async (file: File) => {
+  const handleFiles = useCallback(
+    async (files: FileList | File[]) => {
+      const list = Array.from(files);
+      if (list.length === 0) return;
       setLoading(true);
       try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        onLoad(parsed, file.name);
+        const parsedList: unknown[] = [];
+        for (const f of list) {
+          const text = await f.text();
+          const parsed = JSON.parse(text);
+          if (Array.isArray(parsed)) parsedList.push(...parsed);
+          else parsedList.push(parsed);
+        }
+        const name =
+          list.length === 1 ? list[0].name : `${list.length} files (${list[0].name}…)`;
+        onLoad(parsedList, name);
       } catch (e) {
-        onLoad(null, file.name);
+        onLoad(null, list[0]?.name ?? "upload");
         console.error(e);
       } finally {
         setLoading(false);
@@ -38,8 +47,7 @@ export function UploadZone({ onLoad, error }: Props) {
         onDrop={(e) => {
           e.preventDefault();
           setDragOver(false);
-          const f = e.dataTransfer.files?.[0];
-          if (f) void handleFile(f);
+          if (e.dataTransfer.files?.length) void handleFiles(e.dataTransfer.files);
         }}
         className={`relative flex flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed px-8 py-16 text-center transition-colors cursor-pointer ${
           dragOver
@@ -50,10 +58,10 @@ export function UploadZone({ onLoad, error }: Props) {
         <input
           type="file"
           accept="application/json,.json"
+          multiple
           className="sr-only"
           onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void handleFile(f);
+            if (e.target.files?.length) void handleFiles(e.target.files);
           }}
         />
         <div className="rounded-full bg-primary/10 p-4 text-primary">
@@ -61,10 +69,10 @@ export function UploadZone({ onLoad, error }: Props) {
         </div>
         <div className="space-y-1">
           <div className="font-display text-lg">
-            {loading ? "Parsing…" : "Drop your Twitter/X export JSON"}
+            {loading ? "Parsing…" : "Drop one or more Twitter/X export JSON files"}
           </div>
           <div className="text-sm text-muted-foreground">
-            or click to select · processed entirely in your browser
+            multi-account supported · processed entirely in your browser
           </div>
         </div>
       </label>

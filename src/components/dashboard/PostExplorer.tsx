@@ -1,31 +1,51 @@
 import { useMemo, useState } from "react";
 import type { ScoredPost } from "@/lib/twitter-analytics";
 import { ArrowDown, ArrowUp, ExternalLink } from "lucide-react";
-import { fmtCompact, fmtScore, truncate } from "./format";
+import { fmtCompact, fmtPct, fmtScore, SCORE_TOOLTIPS, truncate } from "./format";
 import { LabelBadge } from "./LabelBadge";
+import { ReuseBadge } from "./ReuseBadge";
+import { ScoreCell } from "./ScoreCell";
 
 interface Col {
   key: keyof ScoredPost;
   label: string;
   align?: "left" | "right";
   fmt?: (v: number) => string;
+  kind?: "text" | "number" | "score";
+  tooltip?: string;
 }
 
 const COLS: Col[] = [
-  { key: "created_date", label: "Date", align: "left" },
-  { key: "views", label: "Views", align: "right", fmt: fmtCompact },
-  { key: "likes", label: "Likes", align: "right", fmt: fmtCompact },
-  { key: "replies", label: "Replies", align: "right", fmt: fmtCompact },
-  { key: "retweets", label: "RTs", align: "right", fmt: fmtCompact },
-  { key: "quotes", label: "Quotes", align: "right", fmt: fmtCompact },
-  { key: "bookmarks", label: "Bkmk", align: "right", fmt: fmtCompact },
-  { key: "engagement_rate", label: "ER", align: "right", fmt: (v) => (v * 100).toFixed(2) + "%" },
-  { key: "overall_score", label: "Overall", align: "right", fmt: fmtScore },
-  { key: "quality_score", label: "Quality", align: "right", fmt: fmtScore },
-  { key: "virality_score", label: "Virality", align: "right", fmt: fmtScore },
-  { key: "idea_quality_score", label: "Idea", align: "right", fmt: fmtScore },
-  { key: "conversation_score", label: "Convo", align: "right", fmt: fmtScore },
-  { key: "amplification_score", label: "Amp", align: "right", fmt: fmtScore },
+  { key: "created_date", label: "Date", align: "left", kind: "text" },
+  { key: "account_handle", label: "Account", align: "left", kind: "text" },
+  { key: "views", label: "Views", align: "right", fmt: fmtCompact, kind: "number" },
+  { key: "likes", label: "Likes", align: "right", fmt: fmtCompact, kind: "number" },
+  { key: "replies", label: "Replies", align: "right", fmt: fmtCompact, kind: "number" },
+  { key: "retweets", label: "RTs", align: "right", fmt: fmtCompact, kind: "number" },
+  { key: "quotes", label: "Quotes", align: "right", fmt: fmtCompact, kind: "number" },
+  { key: "bookmarks", label: "Bkmk", align: "right", fmt: fmtCompact, kind: "number" },
+  {
+    key: "engagement_rate",
+    label: "ER",
+    align: "right",
+    fmt: (v) => fmtPct(v, 2),
+    kind: "number",
+    tooltip: SCORE_TOOLTIPS.engagement_rate,
+  },
+  {
+    key: "weighted_engagement_rate",
+    label: "WER",
+    align: "right",
+    fmt: (v) => fmtPct(v, 2),
+    kind: "number",
+    tooltip: SCORE_TOOLTIPS.weighted_engagement_rate,
+  },
+  { key: "overall_score", label: "Overall", align: "right", fmt: fmtScore, kind: "score" },
+  { key: "quality_score", label: "Quality", align: "right", fmt: fmtScore, kind: "score" },
+  { key: "virality_score", label: "Virality", align: "right", fmt: fmtScore, kind: "score" },
+  { key: "idea_quality_score", label: "Idea", align: "right", fmt: fmtScore, kind: "score" },
+  { key: "conversation_score", label: "Convo", align: "right", fmt: fmtScore, kind: "score" },
+  { key: "amplification_score", label: "Amp", align: "right", fmt: fmtScore, kind: "score" },
 ];
 
 export function PostExplorer({ posts }: { posts: ScoredPost[] }) {
@@ -68,6 +88,7 @@ export function PostExplorer({ posts }: { posts: ScoredPost[] }) {
                 <th
                   key={String(c.key)}
                   onClick={() => setSort(c.key)}
+                  title={c.tooltip}
                   className={`px-2 py-2 cursor-pointer select-none hover:text-foreground ${
                     c.align === "right" ? "text-right" : "text-left"
                   }`}
@@ -79,6 +100,7 @@ export function PostExplorer({ posts }: { posts: ScoredPost[] }) {
                   </span>
                 </th>
               ))}
+              <th className="px-2 py-2">Reuse</th>
               <th className="px-2 py-2"></th>
             </tr>
           </thead>
@@ -87,16 +109,33 @@ export function PostExplorer({ posts }: { posts: ScoredPost[] }) {
               <tr key={p.id} className="border-t border-border/60 align-top hover:bg-card/40">
                 <td className="px-3 py-2 max-w-md">
                   <div className="whitespace-pre-wrap">{truncate(p.text, 160)}</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground uppercase tracking-wider">
+                    <span>{p.hookType}</span>
+                    <span>·</span>
+                    <span>{p.formatType}</span>
+                  </div>
                   {p.post_labels.length > 0 && p.post_labels[0] !== "Regular Post" && (
                     <div className="mt-1 flex flex-wrap gap-1">
                       {p.post_labels.map((l) => (
-                        <LabelBadge key={l} label={l} />
+                        <LabelBadge key={l} label={l} title={p.label_reason} />
                       ))}
                     </div>
                   )}
                 </td>
                 {COLS.map((c) => {
                   const v = p[c.key];
+                  if (c.kind === "score" && typeof v === "number") {
+                    return (
+                      <td
+                        key={String(c.key)}
+                        className={`px-2 py-2 font-mono text-xs tabular ${
+                          c.align === "right" ? "text-right" : "text-left"
+                        }`}
+                      >
+                        <ScoreCell post={p} scoreKey={c.key} />
+                      </td>
+                    );
+                  }
                   const display =
                     typeof v === "number" && c.fmt
                       ? c.fmt(v)
@@ -114,6 +153,9 @@ export function PostExplorer({ posts }: { posts: ScoredPost[] }) {
                     </td>
                   );
                 })}
+                <td className="px-2 py-2">
+                  <ReuseBadge recommendation={p.reuse_recommendation} />
+                </td>
                 <td className="px-2 py-2">
                   <a
                     href={p.url}

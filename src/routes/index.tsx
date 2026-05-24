@@ -1,14 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
-import { Download, RotateCcw, BarChart3, Trophy, Table2, Activity } from "lucide-react";
+import {
+  Download,
+  RotateCcw,
+  BarChart3,
+  Trophy,
+  Table2,
+  Activity,
+  Wrench,
+} from "lucide-react";
 import { analyze, download, postsToCSV, toCSV } from "@/lib/twitter-analytics";
 import type { AnalyticsResult, ScoredPost } from "@/lib/twitter-analytics";
 import { UploadZone } from "@/components/dashboard/UploadZone";
 import { OverviewView } from "@/components/dashboard/OverviewView";
 import { FilterBar } from "@/components/dashboard/FilterBar";
 import { RankingTable } from "@/components/dashboard/RankingTable";
+import type { RankingDimension } from "@/components/dashboard/RankingTable";
 import { PostExplorer } from "@/components/dashboard/PostExplorer";
 import { PatternsView } from "@/components/dashboard/PatternsView";
+import { DiagnosticsView } from "@/components/dashboard/DiagnosticsView";
 import { useFilteredPosts } from "@/lib/twitter-analytics/use-filters";
 
 export const Route = createFileRoute("/")({
@@ -25,34 +35,64 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-type Section = "overview" | "rankings" | "explorer" | "patterns";
-type RankingKey =
-  | "overall_score"
-  | "quality_score"
-  | "idea_quality_score"
-  | "virality_score"
-  | "conversation_score"
-  | "bookmark_rate_score"
-  | "underexposed";
+type Section = "overview" | "rankings" | "explorer" | "patterns" | "diagnostics";
+type Scope = "global" | "per_account";
 
-const RANKINGS: { key: RankingKey; label: string; field: keyof ScoredPost | "underexposed"; description: string }[] = [
-  { key: "overall_score", label: "Best Overall", field: "overall_score", description: "Composite of quality, amplification, bookmarks, conversation, reach." },
-  { key: "quality_score", label: "Highest Quality", field: "quality_score", description: "Engagement quality relative to reach." },
-  { key: "idea_quality_score", label: "Best Ideas", field: "idea_quality_score", description: "Ideas worth reusing — bookmark- and share-weighted." },
-  { key: "virality_score", label: "Most Viral", field: "virality_score", description: "Reach + redistribution." },
-  { key: "conversation_score", label: "Most Discussed", field: "conversation_score", description: "Discussion, controversy, emotional activation." },
-  { key: "bookmark_rate_score", label: "Most Saved", field: "bookmark_rate_score", description: "Perceived future utility." },
-  { key: "underexposed", label: "Underexposed Gems", field: "underexposed", description: "High-quality posts that did not get proportional reach." },
+interface RankingDef {
+  key: RankingDimension;
+  label: string;
+  description: string;
+}
+
+const BASE_RANKINGS: RankingDef[] = [
+  {
+    key: "overall",
+    label: "Best Overall",
+    description: "Composite of quality, virality, idea, amplification, conversation.",
+  },
+  { key: "quality", label: "Highest Quality", description: "Engagement quality relative to reach." },
+  {
+    key: "idea",
+    label: "Best Ideas",
+    description: "Ideas worth reusing — bookmark- and share-weighted.",
+  },
+  { key: "viral", label: "Most Viral", description: "Reach + redistribution." },
+  {
+    key: "discussed",
+    label: "Most Discussed",
+    description: "Discussion, controversy, emotional activation.",
+  },
+  { key: "saved", label: "Most Saved", description: "Perceived future utility." },
+  {
+    key: "underexposed",
+    label: "Underexposed Gems",
+    description:
+      "High-quality posts that did not get proportional reach. Good candidates to rewrite, repost, or expand.",
+  },
 ];
 
 function Dashboard() {
-  const [result, setResult] = useState<AnalyticsResult | null>(null);
+  const [rawData, setRawData] = useState<unknown>(null);
+  const [scope, setScope] = useState<Scope>("per_account");
   const [filename, setFilename] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [section, setSection] = useState<Section>("overview");
-  const [ranking, setRanking] = useState<RankingKey>("overall_score");
+  const [ranking, setRanking] = useState<RankingDimension>("overall");
 
-  const { filters, update, reset, filtered, languages, allLabels } = useFilteredPosts(result);
+  const result = useMemo<AnalyticsResult | null>(() => {
+    if (!rawData) return null;
+    try {
+      const { result: r } = analyze(rawData, { scope });
+      if (r.posts.length === 0) return null;
+      return r;
+    } catch (e) {
+      console.error(e);
+      return null;
+    }
+  }, [rawData, scope]);
+
+  const { filters, update, reset, filtered, languages, accounts, allLabels } =
+    useFilteredPosts(result);
 
   const handleLoad = useCallback((raw: unknown, name: string) => {
     setError(null);
@@ -65,42 +105,32 @@ function Dashboard() {
       setError("Expected a JSON array at the root. Got " + typeof raw + ".");
       return;
     }
-    try {
-      const { result: r } = analyze(raw);
-      if (r.posts.length === 0) {
-        setError("No usable posts found in this file.");
-        return;
-      }
-      setResult(r);
-      setSection("overview");
-    } catch (e) {
-      console.error(e);
-      setError("Scoring failed. The file is parseable but does not look like a Twitter/X export.");
-    }
+    setRawData(raw);
+    setSection("overview");
   }, []);
 
+  const rankings = useMemo(() => {
+    if (!result) return BASE_RANKINGS;
+    return BASE_RANKINGS.map((r) =>
+      r.key === "saved" && !result.summary.bookmark_reliable
+        ? {
+            ...r,
+            label: "Most Saved (partial data)",
+            description:
+              "Bookmark data is partial. Use this ranking as directional, not definitive.",
+          }
+        : r,
+    );
+  }, [result]);
+
   const resetAll = () => {
-    setResult(null);
+    setRawData(null);
     setFilename("");
     setError(null);
     reset();
   };
 
-  const activeRanking = useMemo(
-    () => RANKINGS.find((r) => r.key === ranking) ?? RANKINGS[0],
-    [ranking],
-  );
-
-  const rankingPosts = useMemo(() => {
-    if (!result) return [];
-    if (activeRanking.field === "underexposed") {
-      return filtered.filter((p) => p.post_labels.includes("Underexposed Gem"));
-    }
-    return filtered;
-  }, [result, filtered, activeRanking]);
-
-  const rankingScoreKey: keyof ScoredPost =
-    activeRanking.field === "underexposed" ? "quality_score" : (activeRanking.field as keyof ScoredPost);
+  const activeRanking = rankings.find((r) => r.key === ranking) ?? rankings[0];
 
   const exportAll = () => {
     if (!result) return;
@@ -122,11 +152,12 @@ function Dashboard() {
       },
     ];
     const cols: (keyof ScoredPost)[] = [
-      "id", "created_date", "text", "url", "views", "likes", "replies",
-      "retweets", "quotes", "bookmarks", "quality_score", "overall_score",
-      "idea_quality_score", "virality_score", "conversation_score",
-      "amplification_score", "bookmark_rate_score", "reach_score",
-      "is_statistically_reliable", "primary_post_type", "post_labels",
+      "id", "created_date", "account_handle", "text", "url", "views", "likes", "replies",
+      "retweets", "quotes", "bookmarks", "weighted_engagement_rate",
+      "quality_score", "overall_score", "idea_quality_score", "virality_score",
+      "conversation_score", "amplification_score", "bookmark_rate_score", "reach_score",
+      "is_statistically_reliable", "primary_post_type", "post_labels", "reuse_recommendation",
+      "hookType", "formatType", "contentJob",
     ];
     for (const ex of exports) {
       const base = ex.filter ? result.posts.filter(ex.filter) : result.posts;
@@ -134,6 +165,8 @@ function Dashboard() {
       download(ex.name, toCSV(top, cols));
     }
   };
+
+  const multiAccount = (result?.summary.detected_accounts.length ?? 0) > 1;
 
   return (
     <div className="min-h-screen">
@@ -154,6 +187,28 @@ function Dashboard() {
           </div>
           {result && (
             <div className="flex items-center gap-2">
+              {multiAccount && (
+                <div className="hidden md:flex items-center gap-1 rounded-md border border-border p-0.5 text-xs">
+                  {(["per_account", "global"] as const).map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => setScope(s)}
+                      className={`rounded px-2 py-1 transition-colors ${
+                        scope === s
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                      title={
+                        s === "per_account"
+                          ? "Percentiles computed within each account."
+                          : "Percentiles computed across all uploaded posts."
+                      }
+                    >
+                      {s === "per_account" ? "Per account" : "Global"}
+                    </button>
+                  ))}
+                </div>
+              )}
               <span className="hidden md:inline text-xs font-mono text-muted-foreground tabular truncate max-w-[14rem]">
                 {filename}
               </span>
@@ -184,8 +239,9 @@ function Dashboard() {
                 Score every post on what it actually <span className="text-primary">does</span>.
               </h2>
               <p className="text-muted-foreground max-w-lg mx-auto">
-                Drop a Twitter/X JSON export. Get separate rankings for popularity, quality, utility,
-                virality, conversation, and underexposed gems. No upload — your data stays in the browser.
+                Drop one or more Twitter/X JSON exports. Get separate rankings for popularity,
+                quality, utility, virality, conversation, and underexposed gems — and a reuse
+                recommendation for each post. Your data stays in the browser.
               </p>
             </div>
             <UploadZone onLoad={handleLoad} error={error} />
@@ -213,6 +269,7 @@ function Dashboard() {
                 ["rankings", "Rankings", Trophy],
                 ["explorer", "Explorer", Table2],
                 ["patterns", "Patterns", Activity],
+                ["diagnostics", "Diagnostics", Wrench],
               ] as const).map(([key, label, Icon]) => (
                 <button
                   key={key}
@@ -231,12 +288,13 @@ function Dashboard() {
 
             {section === "overview" && <OverviewView result={result} />}
 
-            {section !== "overview" && (
+            {(section === "rankings" || section === "explorer" || section === "patterns") && (
               <FilterBar
                 filters={filters}
                 update={update}
                 reset={reset}
                 languages={languages}
+                accounts={accounts}
                 allLabels={allLabels}
                 matched={filtered.length}
                 total={result.posts.length}
@@ -246,7 +304,7 @@ function Dashboard() {
             {section === "rankings" && (
               <div className="space-y-4">
                 <div className="flex flex-wrap gap-2">
-                  {RANKINGS.map((r) => (
+                  {rankings.map((r) => (
                     <button
                       key={r.key}
                       onClick={() => setRanking(r.key)}
@@ -262,9 +320,9 @@ function Dashboard() {
                 </div>
                 <p className="text-sm text-muted-foreground">{activeRanking.description}</p>
                 <RankingTable
-                  posts={rankingPosts}
-                  scoreKey={rankingScoreKey}
-                  scoreLabel={activeRanking.label.split(" ")[0]}
+                  posts={filtered}
+                  dimension={activeRanking.key}
+                  bookmarksReliable={result.summary.bookmark_reliable}
                 />
               </div>
             )}
@@ -272,13 +330,16 @@ function Dashboard() {
             {section === "explorer" && <PostExplorer posts={filtered} />}
 
             {section === "patterns" && <PatternsView posts={filtered} />}
+
+            {section === "diagnostics" && <DiagnosticsView result={result} />}
           </>
         )}
       </main>
 
       <footer className="border-t border-border mt-12">
-        <div className="mx-auto max-w-7xl px-6 py-6 text-xs text-muted-foreground">
-          All scoring happens locally. Nothing is uploaded. Refresh to start over.
+        <div className="mx-auto max-w-7xl px-6 py-6 text-xs text-muted-foreground space-y-1">
+          <div>All scoring happens locally. Nothing is uploaded. Refresh to start over.</div>
+          <div>Scores are relative to the currently loaded dataset and filters.</div>
         </div>
       </footer>
     </div>

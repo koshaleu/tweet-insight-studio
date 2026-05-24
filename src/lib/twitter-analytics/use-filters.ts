@@ -19,11 +19,14 @@ const DEFAULT_FILTERS: Filters = {
   dateFrom: null,
   dateTo: null,
   lang: "all",
+  account: "all",
   media: "all",
   quote: "all",
   minViews: 0,
   labels: [],
   reliableOnly: false,
+  hookType: "all",
+  formatType: "all",
 };
 
 export function useFilteredPosts(result: AnalyticsResult | null) {
@@ -36,6 +39,11 @@ export function useFilteredPosts(result: AnalyticsResult | null) {
     return Array.from(set).sort();
   }, [result]);
 
+  const accounts = useMemo(() => {
+    if (!result) return [];
+    return result.summary.detected_accounts.map((a) => a.handle);
+  }, [result]);
+
   const filtered = useMemo<ScoredPost[]>(() => {
     if (!result) return [];
     const fromTs = filters.dateFrom ? new Date(filters.dateFrom).getTime() : -Infinity;
@@ -45,12 +53,15 @@ export function useFilteredPosts(result: AnalyticsResult | null) {
     return result.posts.filter((p) => {
       if (p.created_ts < fromTs || p.created_ts > toTs) return false;
       if (filters.lang !== "all" && p.lang !== filters.lang) return false;
+      if (filters.account !== "all" && p.account_handle !== filters.account) return false;
       if (filters.media === "with" && !p.has_media) return false;
       if (filters.media === "without" && p.has_media) return false;
       if (filters.quote === "quote" && !p.is_quote_status) return false;
       if (filters.quote === "original" && p.is_quote_status) return false;
       if (p.views < filters.minViews) return false;
       if (filters.reliableOnly && !p.is_statistically_reliable) return false;
+      if (filters.hookType !== "all" && p.hookType !== filters.hookType) return false;
+      if (filters.formatType !== "all" && p.formatType !== filters.formatType) return false;
       if (filters.labels.length > 0) {
         const matches = filters.labels.some((l) => p.post_labels.includes(l));
         if (!matches) return false;
@@ -65,5 +76,14 @@ export function useFilteredPosts(result: AnalyticsResult | null) {
 
   const reset = useCallback(() => setFilters(DEFAULT_FILTERS), []);
 
-  return { filters, setFilters, update, reset, filtered, languages, allLabels: ALL_LABELS };
+  return {
+    filters,
+    setFilters,
+    update,
+    reset,
+    filtered,
+    languages,
+    accounts,
+    allLabels: ALL_LABELS,
+  };
 }
