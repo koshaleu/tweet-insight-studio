@@ -8,6 +8,7 @@ import {
   Table2,
   Activity,
   Wrench,
+  Images,
 } from "lucide-react";
 import { analyze, download, postsToCSV, toCSV } from "@/lib/twitter-analytics";
 import type { AnalyticsResult, ScoredPost } from "@/lib/twitter-analytics";
@@ -19,6 +20,7 @@ import type { RankingDimension } from "@/components/dashboard/RankingTable";
 import { PostExplorer } from "@/components/dashboard/PostExplorer";
 import { PatternsView } from "@/components/dashboard/PatternsView";
 import { DiagnosticsView } from "@/components/dashboard/DiagnosticsView";
+import { MediaView } from "@/components/dashboard/MediaView";
 import { useFilteredPosts } from "@/lib/twitter-analytics/use-filters";
 
 export const Route = createFileRoute("/")({
