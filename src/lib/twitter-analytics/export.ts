@@ -56,13 +56,10 @@ function csvCell(v: unknown): string {
   return s;
 }
 
-export function toCSV<T extends Record<string, unknown>>(
-  rows: T[],
-  columns: (keyof T)[],
-): string {
-  const header = columns.join(",");
+export function toCSV<T>(rows: T[], columns: (keyof T)[]): string {
+  const header = columns.map((c) => String(c)).join(",");
   const body = rows
-    .map((r) => columns.map((c) => csvCell(r[c])).join(","))
+    .map((r) => columns.map((c) => csvCell((r as Record<string, unknown>)[c as string])).join(","))
     .join("\n");
   return `${header}\n${body}`;
 }
@@ -70,6 +67,7 @@ export function toCSV<T extends Record<string, unknown>>(
 export function postsToCSV(posts: ScoredPost[]): string {
   return toCSV(posts, POSTS_COLUMNS);
 }
+
 
 export function download(filename: string, content: string, mime = "text/csv;charset=utf-8") {
   const blob = new Blob([content], { type: mime });
