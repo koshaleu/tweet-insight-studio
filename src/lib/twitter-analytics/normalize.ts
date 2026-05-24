@@ -103,6 +103,7 @@ export function normalizePost(
     bookmarks: toInt(raw.bookmark_count),
     has_media,
     media_count,
+    media,
     is_quote_status: Boolean(raw.is_quote_status),
     text_length: cleanText.length,
     word_count: cleanText.split(/\s+/).filter(Boolean).length,
