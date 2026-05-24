@@ -21,6 +21,14 @@ export interface RawPost {
   [key: string]: unknown;
 }
 
+export interface MediaItem {
+  type: "photo" | "video" | "gif";
+  thumb_url: string;
+  display_url?: string;
+  width?: number;
+  height?: number;
+}
+
 export interface NormalizedPost {
   id: string;
   created_at: string;
@@ -37,6 +45,7 @@ export interface NormalizedPost {
   bookmarks: number;
   has_media: boolean;
   media_count: number;
+  media: MediaItem[];
   is_quote_status: boolean;
   text_length: number;
   word_count: number;
