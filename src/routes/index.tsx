@@ -291,7 +291,10 @@ function Dashboard() {
 
             {section === "overview" && <OverviewView result={result} />}
 
-            {(section === "rankings" || section === "explorer" || section === "patterns") && (
+            {(section === "rankings" ||
+              section === "explorer" ||
+              section === "patterns" ||
+              section === "media") && (
               <FilterBar
                 filters={filters}
                 update={update}
