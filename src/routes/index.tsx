@@ -8,6 +8,7 @@ import {
   Table2,
   Activity,
   Wrench,
+  Images,
 } from "lucide-react";
 import { analyze, download, postsToCSV, toCSV } from "@/lib/twitter-analytics";
 import type { AnalyticsResult, ScoredPost } from "@/lib/twitter-analytics";
@@ -19,6 +20,7 @@ import type { RankingDimension } from "@/components/dashboard/RankingTable";
 import { PostExplorer } from "@/components/dashboard/PostExplorer";
 import { PatternsView } from "@/components/dashboard/PatternsView";
 import { DiagnosticsView } from "@/components/dashboard/DiagnosticsView";
+import { MediaView } from "@/components/dashboard/MediaView";
 import { useFilteredPosts } from "@/lib/twitter-analytics/use-filters";
 
 export const Route = createFileRoute("/")({
@@ -35,7 +37,7 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-type Section = "overview" | "rankings" | "explorer" | "patterns" | "diagnostics";
+type Section = "overview" | "rankings" | "explorer" | "patterns" | "media" | "diagnostics";
 type Scope = "global" | "per_account";
 
 interface RankingDef {
@@ -269,6 +271,7 @@ function Dashboard() {
                 ["rankings", "Rankings", Trophy],
                 ["explorer", "Explorer", Table2],
                 ["patterns", "Patterns", Activity],
+                ["media", "Media", Images],
                 ["diagnostics", "Diagnostics", Wrench],
               ] as const).map(([key, label, Icon]) => (
                 <button
@@ -288,7 +291,10 @@ function Dashboard() {
 
             {section === "overview" && <OverviewView result={result} />}
 
-            {(section === "rankings" || section === "explorer" || section === "patterns") && (
+            {(section === "rankings" ||
+              section === "explorer" ||
+              section === "patterns" ||
+              section === "media") && (
               <FilterBar
                 filters={filters}
                 update={update}
@@ -330,6 +336,15 @@ function Dashboard() {
             {section === "explorer" && <PostExplorer posts={filtered} />}
 
             {section === "patterns" && <PatternsView posts={filtered} />}
+
+            {section === "media" && (
+              <MediaView
+                filtered={filtered}
+                allPosts={result.posts}
+                totalCount={result.posts.length}
+                bookmarksReliable={result.summary.bookmark_reliable}
+              />
+            )}
 
             {section === "diagnostics" && <DiagnosticsView result={result} />}
           </>

@@ -1,5 +1,41 @@
 import { classifyContent } from "./classify-content";
-import type { ContentClassification, NormalizedPost, RawPost } from "./types";
+import type { ContentClassification, MediaItem, NormalizedPost, RawPost } from "./types";
+
+interface RawMedia {
+  type?: string;
+  media_url_https?: string;
+  media_url?: string;
+  original_info?: { width?: number; height?: number };
+  sizes?: unknown;
+  video_info?: {
+    variants?: { content_type?: string; bitrate?: number; url?: string }[];
+  };
+}
+
+function mapMediaItem(raw: unknown): MediaItem | null {
+  if (!raw || typeof raw !== "object") return null;
+  const m = raw as RawMedia;
+  const thumb = m.media_url_https || m.media_url;
+  if (!thumb) return null;
+  let type: MediaItem["type"] = "photo";
+  if (m.type === "video") type = "video";
+  else if (m.type === "animated_gif") type = "gif";
+  let display_url = thumb;
+  if ((type === "video" || type === "gif") && m.video_info?.variants) {
+    const mp4s = m.video_info.variants.filter(
+      (v) => v.content_type === "video/mp4" && typeof v.url === "string",
+    );
+    mp4s.sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0));
+    if (mp4s[0]?.url) display_url = mp4s[0].url;
+  }
+  return {
+    type,
+    thumb_url: thumb,
+    display_url,
+    width: m.original_info?.width,
+    height: m.original_info?.height,
+  };
+}
 
 function toInt(v: unknown): number {
   if (v === null || v === undefined || v === "") return 0;
@@ -38,11 +74,9 @@ export function normalizePost(
 
   const extMedia = (raw.extended_entities as { media?: unknown[] } | null)?.media;
   const entMedia = (raw.entities as { media?: unknown[] } | null)?.media;
-  const media_count = Array.isArray(extMedia)
-    ? extMedia.length
-    : Array.isArray(entMedia)
-      ? entMedia.length
-      : 0;
+  const rawMedia = Array.isArray(extMedia) ? extMedia : Array.isArray(entMedia) ? entMedia : [];
+  const media = rawMedia.map(mapMediaItem).filter((m): m is NonNullable<typeof m> => m !== null);
+  const media_count = media.length;
   const has_media = media_count > 0;
 
   const { iso, date, ts } = safeDate(raw.created_at);
@@ -69,6 +103,7 @@ export function normalizePost(
     bookmarks: toInt(raw.bookmark_count),
     has_media,
     media_count,
+    media,
     is_quote_status: Boolean(raw.is_quote_status),
     text_length: cleanText.length,
     word_count: cleanText.split(/\s+/).filter(Boolean).length,
