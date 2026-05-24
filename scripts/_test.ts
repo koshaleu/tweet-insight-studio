@@ -1,0 +1,11 @@
+import { analyze } from "../src/lib/twitter-analytics";
+import fs from "fs";
+const raw = JSON.parse(fs.readFileSync("/tmp/tweets.json", "utf8"));
+const { result } = analyze(raw);
+console.log("posts:", result.posts.length);
+console.log("summary:", JSON.stringify(result.summary, null, 2));
+const top = [...result.posts].sort((a,b)=>b.overall_score-a.overall_score).slice(0,3);
+for (const p of top) console.log(p.overall_score.toFixed(1), p.post_labels.join("|"), "-", p.text.slice(0,80).replace(/\n/g," "));
+console.log("gems:", result.posts.filter(p=>p.post_labels.includes("Underexposed Gem")).length);
+console.log("viral:", result.posts.filter(p=>p.post_labels.includes("Viral Post")).length);
+console.log("hq:", result.posts.filter(p=>p.post_labels.includes("High-Quality Post")).length);
