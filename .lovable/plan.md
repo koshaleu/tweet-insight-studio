@@ -1,67 +1,75 @@
+## Plan: Improve Twitter/X Analytics Dashboard
 
-# Twitter/X Analytics Dashboard — Plan
+Refactor the scoring engine and UI according to the instructions in `codex_twitter_analytics_improvements.md`. Implementation follows the file's priority order (sections 1–18), grouped into 6 phases.
 
-A single-page web app where you drag-and-drop a Twitter/X JSON export and immediately get scored posts, rankings, filters, and pattern analysis. All computation happens in the browser — no backend, no upload, your data never leaves the page.
+### Phase 1 — Scoring engine rewrite (`src/lib/twitter-analytics/`)
 
-The Python brief is ported to TypeScript so the same scoring model (weighted engagement, percentile scores, quality/overall/idea/virality/conversation/amplification, bookmark-reliability switch, statistical-reliability filter, post classification) runs live as you change filters.
+**`normalize.ts`**
+- Add `hasBookmarkData` (`bookmark_count` is numeric).
+- Detect `accountHandle` / `accountName` from `user.core.screen_name` etc.
+- Dedupe by `id_str`. Support arrays from multiple files.
 
-## Pages / Structure
+**`scores.ts` — rewrite**
+- Compute base rates: like/reply/retweet/quote/bookmark/engagement/weighted-engagement/conversation/amplification.
+- **Weighted ER (WER)** with weights 1/3/4/5/6 (likes/replies/retweets/quotes/bookmarks).
+- **Bookmark reliability**: `bookmarkCoverage = withData/total`, `nonZeroCoverage = >0/total`. `bookmarksReliable = coverage≥0.5 && nonZero≥0.3`.
+- **Bayesian-adjusted rates**: `adjusted = (actions + medianRate * priorViews) / (views + priorViews)` with `priorViews = medianViews * 0.25`. Use adjusted rates for percentile scoring; keep raw rates for display.
+- Percentile scores for every adjusted rate + `reachP = percentile(log1p(views))`.
+- New score formulas with bookmark-reliable / unreliable branches:
+  - Quality, Idea, Virality, Conversation, Amplification, Overall — per spec §12.
+- Persist a `ScoreBreakdown` per score per post: `{ name, finalScore, components: [{ name, rawValue, percentile, weight, enabled, note? }] }`.
 
-Single route `/` with these sections, switched via tabs:
+**`classify.ts` — updated labels** per §13:
+- VIRAL: virality≥85
+- HIGH-QUALITY: quality≥85
+- CONVERSATION BOMB: convo≥85 AND convoRateP≥85
+- UNDEREXPOSED GEM: quality≥85 AND views≤medianViews AND reliable
+- UTILITY: reliable→idea≥85 & bookmarkRateP≥80; unreliable→idea≥85 & amp≥80 (with note)
 
-1. **Upload & Overview** — drop zone + summary cards (total posts, total/median views, median engagement rate, bookmark coverage + warning, top post by overall/quality, top underexposed gem, date range).
-2. **Rankings** — tabbed tables: Best Overall · Highest Quality · Best Ideas · Most Viral · Most Discussed · Most Saved · Underexposed Gems. Each row: score, text (truncated, expandable), date, views, likes, replies, retweets, quotes, bookmarks, labels, link to X.
-3. **Explorer** — full sortable/filterable table over all posts (every score column available; column visibility toggle).
-4. **Patterns** — aggregated cards/charts by has_media, is_quote_status, language, text-length bucket, word-count bucket, month/week/day-of-week. Each shows post_count, median views, median engagement rate, median quality, median virality.
+**`reuse.ts` (new)** — rule-based reuse recommendation per §7.
 
-Global filter bar (applies to Rankings, Explorer, Patterns):
-- Date range
-- Language
-- Has media / text only / both
-- Quote post / original / both
-- Minimum views (slider, default = statistical-reliability threshold)
-- Post label multi-select
-- "Statistically reliable only" toggle (on by default)
+**`classify-content.ts` (new)** — heuristic hookType/contentJob/formatType per §10.
 
-Export buttons: download `posts_scored.csv/json`, `summary.json`, and each `top_*.csv` exactly as specified in the brief.
+**`types.ts`** — extend `ScoredPost` with: `weightedEngagement`, `weightedEngagementRate`, all adjusted rates, all percentile scores, `breakdowns`, `reuseRecommendation`, `hookType`, `contentJob`, `formatType`, `accountHandle`, `accountName`, `hasBookmarkData`. Add `AnalyticsResult.bookmarkReliability: { coverage, nonZeroCoverage, reliable }` and `medianViews`, account list, distribution stats.
 
-## Scoring (faithful port of the brief)
+**`export.ts`** — extend CSV columns per §14 (incl. `reuseRecommendation`, classifications, `scoreBreakdownJson`).
 
-A pure TS module computes, for the uploaded dataset:
-- Normalized fields (id, text, url, lang, views, likes, replies, retweets, quotes, bookmarks, has_media, media_count, is_quote_status, text_length with t.co stripping, word_count, created_date).
-- Raw rates + weighted engagement (1/3/4/5/6).
-- `reach_score = percentile(log1p(views))`.
-- Percentile-rank scores for every rate metric.
-- `bookmark_coverage` → toggles bookmark-reliable vs unreliable weight sets for `quality_score`, `overall_score`, `idea_quality_score`.
-- `virality_score`, `conversation_score`, `amplification_score`.
-- `is_statistically_reliable = views >= max(10000, median_views * 0.25)`.
-- Classification → `post_labels[]` + `primary_post_type` with the priority Underexposed Gem > Utility > High-Quality > Viral > Conversation Bomb > Regular.
-- Warnings (incomplete bookmarks, missing views).
+### Phase 2 — Multi-account & scoping
+- `UploadZone`: accept multiple JSON files, merge & dedupe.
+- Account filter in `FilterBar` (`All / @handle1 / @handle2`).
+- "Scoring scope" toggle: `Global | Per Account` (default Per Account). When per-account, run `score()` per account group then merge.
 
-Bayesian smoothing is left as a flag (off by default) so the default output matches the brief's plain formulas; can be enabled later.
+### Phase 3 — Rankings UI
+- `RankingTable`: add `Rank by: [Rate] [Volume] [Balanced]` toggle on Most Viral / Most Discussed / Most Saved / Best Ideas. Default Balanced.
+- Rename "Most Saved" → "Most Saved (partial data)" with subtitle when unreliable.
+- Add new column `Reuse` to rankings + explorer.
+- Add `WER` column.
 
-LLM content labeling (topic/hook_type/etc.) is out of scope for v1 — the brief marks it optional and it requires a separate AI call per post.
+### Phase 4 — Score breakdown UI
+- New `ScoreCell.tsx`: tooltip with short definition, click opens `ScoreBreakdownDialog` listing components (rawValue, percentile, weight, enabled, note).
+- Label badges get tooltips explaining why label applied (using breakdown values).
 
-## Design direction
+### Phase 5 — Overview, Patterns, Diagnostics
+- **Overview**: add cards "Most Viral by Reach", "Most Efficient Post" (highest adjusted WER), "Most Saved Post", "Most Discussed Post". Show bookmark coverage % dynamically. Add short explanatory copy near tabs.
+- **Patterns**:
+  - Metric selector: Median Views / ER / WER / Quality / Idea / Amp / Convo (default Median Quality).
+  - Show `n=` on each bar; low-confidence styling for `n<5` with tooltip.
+  - Custom tooltip with `n, median, p75, mean, max`.
+  - De-emphasize language chart (move down, add zxx explanation).
+  - Add charts for hookType / formatType / contentJob (heuristic).
+- **Diagnostics tab (new)**: data quality, formula reference, bookmark reliability narrative, score correlation table (Pearson), distribution percentiles (p10/25/50/75/90/95/99) per metric.
 
-Editorial analytics feel: dark slate background, single saturated accent (cyan), tabular Mono for numbers, generous whitespace, small Recharts visualisations (bar for distributions, line for time, scatter for views × engagement_rate with post-type color). Tokens added to `src/styles.css` (oklch). No purple gradients, no generic shadcn-looking dashboard.
+### Phase 6 — Copy & footer
+- Add explanatory paragraph under header.
+- Append "Scores are relative to the currently loaded dataset and filters." to footer.
 
-## Tech notes
+### Out of scope (kept simple for v1)
+- Manual editing of heuristic content tags (read-only heuristics only).
+- AI-driven classification.
 
-- Stack: existing TanStack Start project. Pure client-side — no server functions, no DB.
-- Upload via `<input type=file>` + drag/drop; parsed with `JSON.parse` in a try/catch with a clean error state. Large file (your sample is ~216k lines / ~1k posts) easily fits in memory.
-- State: a small Zustand store (or React context) holding `rawPosts`, `scoredPosts`, `summary`, `filters`.
-- Tables: TanStack Table (already in the ecosystem) for sort/filter/pagination.
-- Charts: Recharts.
-- CSV export: tiny in-house serializer (no dep needed).
-- File-based routes: `src/routes/index.tsx` becomes the dashboard; scoring lives in `src/lib/twitter-analytics/` (`normalize.ts`, `scores.ts`, `classify.ts`, `summary.ts`, `export.ts`) with unit-testable pure functions.
+### File map
+- Modify: `normalize.ts`, `scores.ts`, `classify.ts`, `types.ts`, `export.ts`, `index.ts`, `use-filters.ts`, `UploadZone.tsx`, `FilterBar.tsx`, `OverviewView.tsx`, `RankingTable.tsx`, `PostExplorer.tsx`, `PatternsView.tsx`, `LabelBadge.tsx`, `format.ts`, `routes/index.tsx`.
+- New: `reuse.ts`, `classify-content.ts`, `dashboard/ScoreCell.tsx`, `dashboard/ScoreBreakdownDialog.tsx`, `dashboard/DiagnosticsView.tsx`, `dashboard/ReuseBadge.tsx`.
 
-## What you'll be able to answer (matches brief's "Final Product Definition")
-
-Which posts got the most reach · performed best relative to reach · were most saved · most shared · created the most discussion · which low-reach posts deserve repackaging · which formats/lengths/days perform best.
-
-## Out of scope for v1 (easy follow-ups)
-
-- LLM content labeling (topic/hook/emotion/reuse).
-- Multi-account comparison / persistence across sessions.
-- Bayesian-smoothed scoring as the default.
+### Verification
+- Manual smoke against uploaded JSON: confirm WER appears, bookmark warning propagates, Reuse populated, Diagnostics renders, multi-account filter works after uploading 2 files.
