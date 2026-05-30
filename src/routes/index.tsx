@@ -78,7 +78,9 @@ const BASE_RANKINGS: RankingDef[] = [
 ];
 
 function Dashboard() {
+  const { theme, toggle: toggleTheme } = useTheme();
   const [rawData, setRawData] = useState<unknown>(null);
+
   const [scope, setScope] = useState<Scope>("per_account");
   const [filename, setFilename] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
