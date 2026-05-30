@@ -9,7 +9,11 @@ import {
   Activity,
   Wrench,
   Images,
+  Sun,
+  Moon,
 } from "lucide-react";
+import { useTheme } from "@/components/theme-provider";
+
 import { analyze, download, postsToCSV, toCSV } from "@/lib/twitter-analytics";
 import type { AnalyticsResult, ScoredPost } from "@/lib/twitter-analytics";
 import { UploadZone } from "@/components/dashboard/UploadZone";
