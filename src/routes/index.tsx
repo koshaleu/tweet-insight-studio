@@ -193,49 +193,60 @@ function Dashboard() {
               </p>
             </div>
           </div>
-          {result && (
-            <div className="flex items-center gap-2">
-              {multiAccount && (
-                <div className="hidden md:flex items-center gap-1 rounded-md border border-border p-0.5 text-xs">
-                  {(["per_account", "global"] as const).map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => setScope(s)}
-                      className={`rounded px-2 py-1 transition-colors ${
-                        scope === s
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                      title={
-                        s === "per_account"
-                          ? "Percentiles computed within each account."
-                          : "Percentiles computed across all uploaded posts."
-                      }
-                    >
-                      {s === "per_account" ? "Per account" : "Global"}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <span className="hidden md:inline text-xs font-mono text-muted-foreground tabular truncate max-w-[14rem]">
-                {filename}
-              </span>
-              <button
-                onClick={exportAll}
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-              >
-                <Download className="size-4" />
-                Export all
-              </button>
-              <button
-                onClick={resetAll}
-                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-card transition-colors"
-              >
-                <RotateCcw className="size-4" />
-                New file
-              </button>
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+              className="inline-flex items-center justify-center rounded-md border border-border p-2 hover:bg-card transition-colors"
+            >
+              {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            </button>
+            {result && (
+              <>
+                {multiAccount && (
+                  <div className="hidden md:flex items-center gap-1 rounded-md border border-border p-0.5 text-xs">
+                    {(["per_account", "global"] as const).map((s) => (
+                      <button
+                        key={s}
+                        onClick={() => setScope(s)}
+                        className={`rounded px-2 py-1 transition-colors ${
+                          scope === s
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                        title={
+                          s === "per_account"
+                            ? "Percentiles computed within each account."
+                            : "Percentiles computed across all uploaded posts."
+                        }
+                      >
+                        {s === "per_account" ? "Per account" : "Global"}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <span className="hidden md:inline text-xs font-mono text-muted-foreground tabular truncate max-w-[14rem]">
+                  {filename}
+                </span>
+                <button
+                  onClick={exportAll}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                >
+                  <Download className="size-4" />
+                  Export all
+                </button>
+                <button
+                  onClick={resetAll}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-card transition-colors"
+                >
+                  <RotateCcw className="size-4" />
+                  New file
+                </button>
+              </>
+            )}
+          </div>
+
         </div>
       </header>
 
