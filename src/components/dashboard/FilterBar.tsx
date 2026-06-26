@@ -35,6 +35,15 @@ export function FilterBar({
   return (
     <div className="rounded-lg border border-border bg-card/40 p-4 space-y-3">
       <div className="flex flex-wrap items-end gap-3">
+        <Field label="Search">
+          <input
+            type="search"
+            value={filters.search}
+            onChange={(e) => update("search", e.target.value)}
+            placeholder="keyword(s)…"
+            className="input w-56"
+          />
+        </Field>
         <Field label="From">
           <input
             type="date"

@@ -27,6 +27,7 @@ const DEFAULT_FILTERS: Filters = {
   reliableOnly: false,
   hookType: "all",
   formatType: "all",
+  search: "",
 };
 
 export function useFilteredPosts(result: AnalyticsResult | null) {
@@ -65,6 +66,14 @@ export function useFilteredPosts(result: AnalyticsResult | null) {
       if (filters.labels.length > 0) {
         const matches = filters.labels.some((l) => p.post_labels.includes(l));
         if (!matches) return false;
+      }
+      if (filters.search.trim()) {
+        const terms = filters.search
+          .toLowerCase()
+          .split(/\s+/)
+          .filter(Boolean);
+        const hay = p.text.toLowerCase();
+        if (!terms.every((t) => hay.includes(t))) return false;
       }
       return true;
     });
