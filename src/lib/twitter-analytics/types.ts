@@ -189,4 +189,5 @@ export interface Filters {
   reliableOnly: boolean;
   hookType: string | "all";
   formatType: string | "all";
+  search: string;
 }
