@@ -27,6 +27,7 @@ const DEFAULT_FILTERS: Filters = {
   reliableOnly: false,
   hookType: "all",
   formatType: "all",
+  search: "",
 };
 
 export function useFilteredPosts(result: AnalyticsResult | null) {
