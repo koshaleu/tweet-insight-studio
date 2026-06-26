@@ -47,6 +47,16 @@ export function useFilteredPosts(result: AnalyticsResult | null) {
 
   const filtered = useMemo<ScoredPost[]>(() => {
     if (!result) return [];
+    const searchTerms = filters.search.trim()
+      ? filters.search.toLowerCase().split(/\s+/).filter(Boolean)
+      : null;
+    // When searching, bypass all other filters and search across the entire dataset.
+    if (searchTerms) {
+      return result.posts.filter((p) => {
+        const hay = p.text.toLowerCase();
+        return searchTerms.every((t) => hay.includes(t));
+      });
+    }
     const fromTs = filters.dateFrom ? new Date(filters.dateFrom).getTime() : -Infinity;
     const toTs = filters.dateTo
       ? new Date(filters.dateTo).getTime() + 86400000
@@ -66,14 +76,6 @@ export function useFilteredPosts(result: AnalyticsResult | null) {
       if (filters.labels.length > 0) {
         const matches = filters.labels.some((l) => p.post_labels.includes(l));
         if (!matches) return false;
-      }
-      if (filters.search.trim()) {
-        const terms = filters.search
-          .toLowerCase()
-          .split(/\s+/)
-          .filter(Boolean);
-        const hay = p.text.toLowerCase();
-        if (!terms.every((t) => hay.includes(t))) return false;
       }
       return true;
     });
