@@ -67,6 +67,14 @@ export function useFilteredPosts(result: AnalyticsResult | null) {
         const matches = filters.labels.some((l) => p.post_labels.includes(l));
         if (!matches) return false;
       }
+      if (filters.search.trim()) {
+        const terms = filters.search
+          .toLowerCase()
+          .split(/\s+/)
+          .filter(Boolean);
+        const hay = p.text.toLowerCase();
+        if (!terms.every((t) => hay.includes(t))) return false;
+      }
       return true;
     });
   }, [result, filters]);
