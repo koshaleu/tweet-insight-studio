@@ -25,6 +25,7 @@ import { PostExplorer } from "@/components/dashboard/PostExplorer";
 import { PatternsView } from "@/components/dashboard/PatternsView";
 import { DiagnosticsView } from "@/components/dashboard/DiagnosticsView";
 import { MediaView } from "@/components/dashboard/MediaView";
+import { LibraryPanel } from "@/components/dashboard/LibraryPanel";
 import { useFilteredPosts } from "@/lib/twitter-analytics/use-filters";
 
 export const Route = createFileRoute("/")({
@@ -80,6 +81,7 @@ const BASE_RANKINGS: RankingDef[] = [
 function Dashboard() {
   const { theme, toggle: toggleTheme } = useTheme();
   const [rawData, setRawData] = useState<unknown>(null);
+  const [source, setSource] = useState<"file" | "library">("file");
 
   const [scope, setScope] = useState<Scope>("per_account");
   const [filename, setFilename] = useState<string>("");
