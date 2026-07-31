@@ -263,22 +263,55 @@ function Dashboard() {
                 recommendation for each post. Your data stays in the browser.
               </p>
             </div>
-            <UploadZone onLoad={handleLoad} error={error} />
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs text-muted-foreground">
-              {[
-                ["likes × 1", "weak positive"],
-                ["replies × 3", "active participation"],
-                ["retweets × 4", "public amplification"],
-                ["quotes × 5", "amplification + commentary"],
-                ["bookmarks × 6", "future utility"],
-                ["log-views percentile", "reach without outliers"],
-              ].map(([k, v]) => (
-                <div key={k} className="rounded-md border border-border bg-card/40 p-3">
-                  <div className="font-mono text-foreground">{k}</div>
-                  <div>{v}</div>
-                </div>
+            <div className="flex justify-center gap-1 rounded-md border border-border p-0.5 text-sm w-fit mx-auto">
+              {(
+                [
+                  ["file", "Загрузка JSON"],
+                  ["library", "Библиотека"],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  onClick={() => setSource(k)}
+                  className={`rounded px-3 py-1.5 transition-colors ${
+                    source === k
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {label}
+                </button>
               ))}
             </div>
+            {source === "file" ? (
+              <>
+                <UploadZone onLoad={handleLoad} error={error} />
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs text-muted-foreground">
+                  {[
+                    ["likes × 1", "weak positive"],
+                    ["replies × 3", "active participation"],
+                    ["retweets × 4", "public amplification"],
+                    ["quotes × 5", "amplification + commentary"],
+                    ["bookmarks × 6", "future utility"],
+                    ["log-views percentile", "reach without outliers"],
+                  ].map(([k, v]) => (
+                    <div key={k} className="rounded-md border border-border bg-card/40 p-3">
+                      <div className="font-mono text-foreground">{k}</div>
+                      <div>{v}</div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <LibraryPanel onLoad={handleLoad} />
+                {error && (
+                  <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">
+                    {error}
+                  </div>
+                )}
+              </>
+            )}
           </div>
         ) : (
           <>
