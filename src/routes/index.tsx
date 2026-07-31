@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Download,
   RotateCcw,
@@ -117,6 +117,11 @@ function Dashboard() {
     }
     setRawData(raw);
     setSection("overview");
+  }, []);
+
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("src") || p.get("run") || p.get("account")) setSource("library");
   }, []);
 
   const rankings = useMemo(() => {
