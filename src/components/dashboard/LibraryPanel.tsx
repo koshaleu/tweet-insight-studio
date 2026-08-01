@@ -33,7 +33,15 @@ interface Props {
 function fmtDate(v?: string | null) {
   if (!v) return "—";
   const d = new Date(v);
-  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString();
+  if (Number.isNaN(d.getTime())) return String(v);
+  return d.toLocaleString("ru-RU", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
 }
 
 function ago(ts: number) {
@@ -262,7 +270,11 @@ export function LibraryPanel({ onLoad }: Props) {
 
   const visibleRuns = runs ? (showAllRuns ? runs : runs.slice(0, VISIBLE_RUNS)) : [];
   const activeRunObj = runs?.find((r) => r.id === activeRun) ?? null;
-  const nextUnviewed = accounts.find((a) => !viewedMap.has(a.id));
+  const visibleAccounts = useMemo(
+    () => accounts.filter((a) => (a.items_count ?? 0) > 0),
+    [accounts],
+  );
+  const nextUnviewed = visibleAccounts.find((a) => !viewedMap.has(a.id));
 
   return (
     <div className="space-y-5">
@@ -365,10 +377,8 @@ export function LibraryPanel({ onLoad }: Props) {
                     <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <Users className="size-3" />
-                        {r.accounts_done ?? 0}/{r.accounts_total ?? 0}
+                        {r.accounts_done ?? 0}–{r.accounts_total ?? 0}
                       </span>
-                      <span>{fmtInt(r.items_total ?? r.result_count ?? 0)} постов</span>
-                      <span>{r.status ?? "—"}</span>
                     </div>
                   </button>
                 );
@@ -404,11 +414,11 @@ export function LibraryPanel({ onLoad }: Props) {
               )}
             </div>
 
-            {nextUnviewed && accounts.length > 0 && (
+            {nextUnviewed && visibleAccounts.length > 0 && (
               <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card/40 px-3 py-2 text-xs">
                 <span className="text-muted-foreground">
-                  Просмотрено {accounts.filter((a) => viewedMap.has(a.id)).length} из{" "}
-                  {accounts.length}. Следующий: @{nextUnviewed.username ?? "—"}
+                  Просмотрено {visibleAccounts.filter((a) => viewedMap.has(a.id)).length} из{" "}
+                  {visibleAccounts.length}. Следующий: @{nextUnviewed.username ?? "—"}
                 </span>
                 <button
                   onClick={() => void analyzeAccount(nextUnviewed)}
@@ -427,12 +437,12 @@ export function LibraryPanel({ onLoad }: Props) {
                   Выберите прогон слева.
                 </div>
               )}
-              {activeRun && accounts.length === 0 && (
+              {activeRun && visibleAccounts.length === 0 && (
                 <div className="px-4 py-6 text-sm text-muted-foreground">
                   {busy ? "Загрузка…" : "Аккаунтов нет."}
                 </div>
               )}
-              {accounts.map((a) => {
+              {visibleAccounts.map((a) => {
                 const st = stats?.get((a.username ?? "").toLowerCase());
                 const seenAt = viewedMap.get(a.id);
                 const isLast = lastAccountId === a.id;
