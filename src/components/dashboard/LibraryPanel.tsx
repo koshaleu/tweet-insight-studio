@@ -270,7 +270,11 @@ export function LibraryPanel({ onLoad }: Props) {
 
   const visibleRuns = runs ? (showAllRuns ? runs : runs.slice(0, VISIBLE_RUNS)) : [];
   const activeRunObj = runs?.find((r) => r.id === activeRun) ?? null;
-  const nextUnviewed = accounts.find((a) => !viewedMap.has(a.id));
+  const visibleAccounts = useMemo(
+    () => accounts.filter((a) => (a.items_count ?? 0) > 0),
+    [accounts],
+  );
+  const nextUnviewed = visibleAccounts.find((a) => !viewedMap.has(a.id));
 
   return (
     <div className="space-y-5">
