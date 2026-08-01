@@ -259,7 +259,9 @@ function Dashboard() {
 
       <main className="mx-auto max-w-7xl px-6 py-8 space-y-6">
         {!result ? (
-          <div className="mx-auto max-w-2xl space-y-6 py-12">
+          <div
+            className={`mx-auto space-y-6 py-12 ${source === "library" ? "max-w-6xl" : "max-w-2xl"}`}
+          >
             <div className="text-center space-y-3">
               <h2 className="font-display text-4xl font-semibold tracking-tight">
                 Score every post on what it actually <span className="text-primary">does</span>.
