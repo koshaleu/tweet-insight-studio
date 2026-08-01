@@ -377,10 +377,8 @@ export function LibraryPanel({ onLoad }: Props) {
                     <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <Users className="size-3" />
-                        {r.accounts_done ?? 0}/{r.accounts_total ?? 0}
+                        {r.accounts_done ?? 0}–{r.accounts_total ?? 0}
                       </span>
-                      <span>{fmtInt(r.items_total ?? r.result_count ?? 0)} постов</span>
-                      <span>{r.status ?? "—"}</span>
                     </div>
                   </button>
                 );
