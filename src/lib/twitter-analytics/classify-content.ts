@@ -41,11 +41,12 @@ export function classifyContent(
   let formatType: string = "Short text";
   if (p.is_quote_status) formatType = "Quote post";
   else if (p.has_media) formatType = "Image post";
-  else if (/^\s*\d+[\.\)]\s|\n\s*\d+[\.\)]\s/.test(t)) formatType = "List";
+  else if (/^\s*\d+[.)]\s|\n\s*\d+[.)]\s/.test(t)) formatType = "List";
   else if (/\?\s*$/m.test(t) && p.text_length < 280) formatType = "Question";
   else if (p.text_length < 120) formatType = "Short text";
   else if (p.text_length > 500) formatType = "Long text";
-  else if (/^(announcing|introducing|launching|today we|new:)/i.test(t.trim())) formatType = "Announcement";
+  else if (/^(announcing|introducing|launching|today we|new:)/i.test(t.trim()))
+    formatType = "Announcement";
 
   // hookType
   let hookType = "Observation";
@@ -57,7 +58,7 @@ export function classifyContent(
     hookType = "Tactical advice";
   if (/^(announcing|introducing|launching|new:|today we)/i.test(t.trim()))
     hookType = "Announcement";
-  if (/^\s*\d+[\.\)]\s/m.test(t)) hookType = "List";
+  if (/^\s*\d+[.)]\s/m.test(t)) hookType = "List";
   if (/\b(I|my|me|we|our)\b.*(learned|realized|built|shipped|failed|story)/i.test(t))
     hookType = "Personal story";
 

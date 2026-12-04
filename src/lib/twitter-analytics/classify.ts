@@ -44,18 +44,16 @@ export function classify(
       `convo ${p.conversation_score.toFixed(1)} & rate p${p.conversation_rate_score.toFixed(0)} ≥ 85`,
     );
   }
-  if (
-    p.quality_score >= 85 &&
-    p.views <= p.median_views &&
-    p.is_statistically_reliable
-  ) {
+  if (p.quality_score >= 85 && p.views <= p.median_views && p.is_statistically_reliable) {
     labels.push("Underexposed Gem");
     reasons.push(`quality ≥ 85 but views ≤ median (${p.views} ≤ ${Math.round(p.median_views)})`);
   }
   if (bookmark_reliable) {
     if (p.idea_quality_score >= 85 && p.bookmark_rate_score >= 80) {
       labels.push("Utility Post");
-      reasons.push(`idea ${p.idea_quality_score.toFixed(1)} & bookmark p${p.bookmark_rate_score.toFixed(0)}`);
+      reasons.push(
+        `idea ${p.idea_quality_score.toFixed(1)} & bookmark p${p.bookmark_rate_score.toFixed(0)}`,
+      );
     }
   } else {
     if (p.idea_quality_score >= 85 && p.amplification_score >= 80) {

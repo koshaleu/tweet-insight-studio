@@ -81,15 +81,16 @@ export function DiagnosticsView({ result }: Props) {
             k="Detected accounts"
             v={
               summary.detected_accounts.length
-                ? summary.detected_accounts
-                    .map((a) => `@${a.handle} (${a.count})`)
-                    .join(", ")
+                ? summary.detected_accounts.map((a) => `@${a.handle} (${a.count})`).join(", ")
                 : "—"
             }
           />
           <KV
             k="Languages"
-            v={summary.languages.map((l) => `${l.lang} (${l.count})`).slice(0, 8).join(", ")}
+            v={summary.languages
+              .map((l) => `${l.lang} (${l.count})`)
+              .slice(0, 8)
+              .join(", ")}
           />
         </Grid>
       </Section>
@@ -160,7 +161,9 @@ export function DiagnosticsView({ result }: Props) {
               <tr>
                 <th className="px-3 py-2">Metric</th>
                 {["p10", "p25", "p50", "p75", "p90", "p95", "p99"].map((p) => (
-                  <th key={p} className="px-3 py-2 text-right">{p}</th>
+                  <th key={p} className="px-3 py-2 text-right">
+                    {p}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -218,7 +221,10 @@ export function DiagnosticsView({ result }: Props) {
                         {fmtCompact(med(sortedV))}
                       </td>
                       <td className="px-3 py-2 text-right font-mono tabular">
-                        {fmtPct(med([...ps.map((p) => p.engagement_rate)].sort((x, y) => x - y)), 2)}
+                        {fmtPct(
+                          med([...ps.map((p) => p.engagement_rate)].sort((x, y) => x - y)),
+                          2,
+                        )}
                       </td>
                       <td className="px-3 py-2 text-right font-mono tabular">
                         {fmtPct(

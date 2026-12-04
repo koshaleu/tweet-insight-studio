@@ -78,9 +78,7 @@ export function MediaDetailDialog({ post, baseline, baselineLowConfidence, onClo
       >
         <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
           <div className="min-w-0">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">
-              Media post
-            </div>
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">Media post</div>
             <div className="font-display text-lg font-semibold truncate">
               {post.account_name || "—"}{" "}
               {post.account_handle && (
@@ -123,7 +121,9 @@ export function MediaDetailDialog({ post, baseline, baselineLowConfidence, onClo
                     key={i}
                     onClick={() => setActiveIdx(i)}
                     className={`size-14 rounded overflow-hidden border-2 transition-colors ${
-                      i === activeIdx ? "border-primary" : "border-transparent opacity-70 hover:opacity-100"
+                      i === activeIdx
+                        ? "border-primary"
+                        : "border-transparent opacity-70 hover:opacity-100"
                     }`}
                   >
                     <img src={m.thumb_url} alt="" className="size-full object-cover" />
@@ -235,9 +235,7 @@ export function MediaDetailDialog({ post, baseline, baselineLowConfidence, onClo
               <div className="rounded-md border border-primary/30 bg-primary/5 p-3">
                 <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">
                   Media Lift proxy
-                  <span
-                    title="Compares this post's Quality to the median non-media post in the current filter. Directional proxy — not proof of causation."
-                  >
+                  <span title="Compares this post's Quality to the median non-media post in the current filter. Directional proxy — not proof of causation.">
                     <Info className="size-3" />
                   </span>
                 </div>

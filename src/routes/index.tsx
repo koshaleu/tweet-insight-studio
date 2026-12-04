@@ -11,10 +11,12 @@ import {
   Images,
   Sun,
   Moon,
+  Sparkles,
 } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 
 import { analyze, download, postsToCSV, toCSV } from "@/lib/twitter-analytics";
+import { DEMO_POSTS } from "@/lib/twitter-analytics/demo-data";
 import type { AnalyticsResult, ScoredPost } from "@/lib/twitter-analytics";
 import { UploadZone } from "@/components/dashboard/UploadZone";
 import { OverviewView } from "@/components/dashboard/OverviewView";
@@ -57,7 +59,11 @@ const BASE_RANKINGS: RankingDef[] = [
     label: "Best Overall",
     description: "Composite of quality, virality, idea, amplification, conversation.",
   },
-  { key: "quality", label: "Highest Quality", description: "Engagement quality relative to reach." },
+  {
+    key: "quality",
+    label: "Highest Quality",
+    description: "Engagement quality relative to reach.",
+  },
   {
     key: "idea",
     label: "Best Ideas",
@@ -153,26 +159,48 @@ function Dashboard() {
     download("posts_scored.json", JSON.stringify(result.posts, null, 2), "application/json");
     download("summary.json", JSON.stringify(result.summary, null, 2), "application/json");
 
-    const exports: { name: string; key: keyof ScoredPost; filter?: (p: ScoredPost) => boolean }[] = [
-      { name: "top_overall.csv", key: "overall_score" },
-      { name: "top_quality.csv", key: "quality_score" },
-      { name: "top_ideas.csv", key: "idea_quality_score" },
-      { name: "top_viral.csv", key: "virality_score" },
-      { name: "top_conversation.csv", key: "conversation_score" },
-      { name: "top_bookmarked.csv", key: "bookmark_rate_score" },
-      {
-        name: "top_underexposed_gems.csv",
-        key: "quality_score",
-        filter: (p) => p.post_labels.includes("Underexposed Gem"),
-      },
-    ];
+    const exports: { name: string; key: keyof ScoredPost; filter?: (p: ScoredPost) => boolean }[] =
+      [
+        { name: "top_overall.csv", key: "overall_score" },
+        { name: "top_quality.csv", key: "quality_score" },
+        { name: "top_ideas.csv", key: "idea_quality_score" },
+        { name: "top_viral.csv", key: "virality_score" },
+        { name: "top_conversation.csv", key: "conversation_score" },
+        { name: "top_bookmarked.csv", key: "bookmark_rate_score" },
+        {
+          name: "top_underexposed_gems.csv",
+          key: "quality_score",
+          filter: (p) => p.post_labels.includes("Underexposed Gem"),
+        },
+      ];
     const cols: (keyof ScoredPost)[] = [
-      "id", "created_date", "account_handle", "text", "url", "views", "likes", "replies",
-      "retweets", "quotes", "bookmarks", "weighted_engagement_rate",
-      "quality_score", "overall_score", "idea_quality_score", "virality_score",
-      "conversation_score", "amplification_score", "bookmark_rate_score", "reach_score",
-      "is_statistically_reliable", "primary_post_type", "post_labels", "reuse_recommendation",
-      "hookType", "formatType", "contentJob",
+      "id",
+      "created_date",
+      "account_handle",
+      "text",
+      "url",
+      "views",
+      "likes",
+      "replies",
+      "retweets",
+      "quotes",
+      "bookmarks",
+      "weighted_engagement_rate",
+      "quality_score",
+      "overall_score",
+      "idea_quality_score",
+      "virality_score",
+      "conversation_score",
+      "amplification_score",
+      "bookmark_rate_score",
+      "reach_score",
+      "is_statistically_reliable",
+      "primary_post_type",
+      "post_labels",
+      "reuse_recommendation",
+      "hookType",
+      "formatType",
+      "contentJob",
     ];
     for (const ex of exports) {
       const base = ex.filter ? result.posts.filter(ex.filter) : result.posts;
@@ -253,7 +281,6 @@ function Dashboard() {
               </>
             )}
           </div>
-
         </div>
       </header>
 
@@ -275,8 +302,8 @@ function Dashboard() {
             <div className="flex justify-center gap-1 rounded-md border border-border p-0.5 text-sm w-fit mx-auto">
               {(
                 [
-                  ["file", "Загрузка JSON"],
-                  ["library", "Библиотека"],
+                  ["file", "Upload JSON"],
+                  ["library", "Library"],
                 ] as const
               ).map(([k, label]) => (
                 <button
@@ -295,6 +322,16 @@ function Dashboard() {
             {source === "file" ? (
               <>
                 <UploadZone onLoad={handleLoad} error={error} />
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleLoad(DEMO_POSTS, "demo-dataset.json (2 accounts)")}
+                    className="inline-flex items-center gap-2 rounded-md border border-primary/50 bg-primary/10 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/20 transition-colors"
+                  >
+                    <Sparkles className="size-4" />
+                    Try Demo Dataset (24 posts · 2 accounts)
+                  </button>
+                </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs text-muted-foreground">
                   {[
                     ["likes × 1", "weak positive"],
@@ -325,14 +362,16 @@ function Dashboard() {
         ) : (
           <>
             <nav className="flex flex-wrap gap-1 border-b border-border">
-              {([
-                ["overview", "Overview", BarChart3],
-                ["rankings", "Rankings", Trophy],
-                ["explorer", "Explorer", Table2],
-                ["patterns", "Patterns", Activity],
-                ["media", "Media", Images],
-                ["diagnostics", "Diagnostics", Wrench],
-              ] as const).map(([key, label, Icon]) => (
+              {(
+                [
+                  ["overview", "Overview", BarChart3],
+                  ["rankings", "Rankings", Trophy],
+                  ["explorer", "Explorer", Table2],
+                  ["patterns", "Patterns", Activity],
+                  ["media", "Media", Images],
+                  ["diagnostics", "Diagnostics", Wrench],
+                ] as const
+              ).map(([key, label, Icon]) => (
                 <button
                   key={key}
                   onClick={() => setSection(key)}

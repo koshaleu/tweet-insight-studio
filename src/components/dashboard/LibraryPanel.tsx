@@ -34,9 +34,9 @@ function fmtDate(v?: string | null) {
   if (!v) return "—";
   const d = new Date(v);
   if (Number.isNaN(d.getTime())) return String(v);
-  return d.toLocaleString("ru-RU", {
+  return d.toLocaleString("en-US", {
     day: "numeric",
-    month: "long",
+    month: "short",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
@@ -46,11 +46,11 @@ function fmtDate(v?: string | null) {
 
 function ago(ts: number) {
   const m = Math.max(0, Math.round((Date.now() - ts) / 60000));
-  if (m < 1) return "только что";
-  if (m < 60) return `${m} мин назад`;
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
   const h = Math.round(m / 60);
-  if (h < 24) return `${h} ч назад`;
-  return `${Math.round(h / 24)} дн назад`;
+  if (h < 24) return `${h}h ago`;
+  return `${Math.round(h / 24)}d ago`;
 }
 
 const VISIBLE_RUNS = 4;
@@ -77,7 +77,9 @@ export function LibraryPanel({ onLoad }: Props) {
   const booted = useRef(false);
 
   const persist = useCallback(
-    (patch: Partial<{ runId: string | null; lastAccountId: string | null; viewed: ViewedEntry[] }>) => {
+    (
+      patch: Partial<{ runId: string | null; lastAccountId: string | null; viewed: ViewedEntry[] }>,
+    ) => {
       ui.current = { ...ui.current, ...patch };
       saveUiState(ui.current);
     },
@@ -143,7 +145,7 @@ export function LibraryPanel({ onLoad }: Props) {
         void loadStats(runId, b, k, arr);
         return arr;
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Не удалось загрузить аккаунты");
+        setError(e instanceof Error ? e.message : "Failed to load accounts");
         return null;
       } finally {
         setBusy(false);
@@ -161,13 +163,13 @@ export function LibraryPanel({ onLoad }: Props) {
         const { runs: list } = await fetchRuns(b, k);
         const arr = list ?? [];
         setRuns(arr);
-        setStatus(`Подключено · прогонов: ${arr.length}`);
+        setStatus(`Connected · runs: ${arr.length}`);
         saveSettings(b, k);
         setShowConnection(false);
         return arr;
       } catch (e) {
         setRuns(null);
-        setError(e instanceof Error ? e.message : "Ошибка подключения");
+        setError(e instanceof Error ? e.message : "Connection failed");
         return null;
       } finally {
         setBusy(false);
@@ -215,7 +217,7 @@ export function LibraryPanel({ onLoad }: Props) {
           onLoad(data.posts ?? [], `library run ${run.slice(0, 8)}`);
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Не удалось загрузить датасет");
+        setError(e instanceof Error ? e.message : "Failed to load dataset");
       } finally {
         setBusy(false);
       }
@@ -243,7 +245,8 @@ export function LibraryPanel({ onLoad }: Props) {
       let posts: unknown[] | null = null;
       if (cached && handle) {
         const mine = cached.filter((p) => {
-          const u = (p as { user?: { screen_name?: string; core?: { screen_name?: string } } }).user;
+          const u = (p as { user?: { screen_name?: string; core?: { screen_name?: string } } })
+            .user;
           const h = (u?.core?.screen_name ?? u?.screen_name ?? "").toLowerCase();
           return h === handle;
         });
@@ -256,7 +259,7 @@ export function LibraryPanel({ onLoad }: Props) {
       markViewed(a);
       onLoad(posts, `library: @${a.username ?? a.id.slice(0, 8)}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Не удалось загрузить датасет");
+      setError(e instanceof Error ? e.message : "Failed to load dataset");
     } finally {
       setBusy(false);
     }
@@ -284,7 +287,7 @@ export function LibraryPanel({ onLoad }: Props) {
           className="flex w-full items-center gap-2 px-4 py-3 text-sm font-medium"
         >
           <Library className="size-4 text-primary" />
-          Подключение
+          Connection
           {status && !showConnection && (
             <span className="inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
               <CheckCircle2 className="size-3.5 text-primary" />
@@ -297,16 +300,16 @@ export function LibraryPanel({ onLoad }: Props) {
           <div className="space-y-3 border-t border-border p-4">
             <div className="grid gap-3 md:grid-cols-2">
               <label className="space-y-1">
-                <span className="text-xs text-muted-foreground">Адрес источника</span>
+                <span className="text-xs text-muted-foreground">Source URL</span>
                 <input
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
-                  placeholder="https://example.lovable.app"
+                  placeholder="https://example.com"
                   className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-mono"
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-xs text-muted-foreground">Секретный ключ</span>
+                <span className="text-xs text-muted-foreground">Secret key</span>
                 <input
                   value={key}
                   onChange={(e) => setKey(e.target.value)}
@@ -321,8 +324,12 @@ export function LibraryPanel({ onLoad }: Props) {
               disabled={busy || !baseUrl || !key}
               className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >
-              {busy ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-              Проверить
+              {busy ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <RefreshCw className="size-4" />
+              )}
+              Connect
             </button>
           </div>
         )}
@@ -340,19 +347,17 @@ export function LibraryPanel({ onLoad }: Props) {
           {/* Runs */}
           <section className="space-y-2">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-medium">Прогоны</div>
+              <div className="text-sm font-medium">Runs</div>
               <button
                 onClick={() => void loadRuns()}
                 disabled={busy}
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
               >
                 <RefreshCw className={`size-3.5 ${busy ? "animate-spin" : ""}`} />
-                Обновить
+                Refresh
               </button>
             </div>
-            {runs.length === 0 && (
-              <div className="text-sm text-muted-foreground">Прогонов пока нет.</div>
-            )}
+            {runs.length === 0 && <div className="text-sm text-muted-foreground">No runs yet.</div>}
             <div className="space-y-1.5">
               {visibleRuns.map((r, i) => {
                 const active = activeRun === r.id;
@@ -369,7 +374,7 @@ export function LibraryPanel({ onLoad }: Props) {
                     <div className="flex items-center gap-2">
                       {i === 0 && !showAllRuns && (
                         <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                          последний
+                          latest
                         </span>
                       )}
                       <span className="text-xs text-muted-foreground">{fmtDate(r.created_at)}</span>
@@ -389,8 +394,10 @@ export function LibraryPanel({ onLoad }: Props) {
                 onClick={() => setShowAllRuns((v) => !v)}
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
               >
-                <ChevronDown className={`size-3.5 transition-transform ${showAllRuns ? "rotate-180" : ""}`} />
-                {showAllRuns ? "Свернуть" : `Показать все (${runs.length})`}
+                <ChevronDown
+                  className={`size-3.5 transition-transform ${showAllRuns ? "rotate-180" : ""}`}
+                />
+                {showAllRuns ? "Collapse" : `Show all (${runs.length})`}
               </button>
             )}
           </section>
@@ -399,7 +406,7 @@ export function LibraryPanel({ onLoad }: Props) {
           <section className="space-y-2 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-sm font-medium">
-                Аккаунты прогона{" "}
+                Run accounts{" "}
                 {activeRunObj && (
                   <span className="text-xs font-normal text-muted-foreground">
                     · {fmtDate(activeRunObj.created_at)}
@@ -409,7 +416,7 @@ export function LibraryPanel({ onLoad }: Props) {
               {statsBusy && (
                 <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Loader2 className="size-3.5 animate-spin" />
-                  считаю метрики…
+                  computing metrics…
                 </span>
               )}
             </div>
@@ -417,8 +424,8 @@ export function LibraryPanel({ onLoad }: Props) {
             {nextUnviewed && visibleAccounts.length > 0 && (
               <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card/40 px-3 py-2 text-xs">
                 <span className="text-muted-foreground">
-                  Просмотрено {visibleAccounts.filter((a) => viewedMap.has(a.id)).length} из{" "}
-                  {visibleAccounts.length}. Следующий: @{nextUnviewed.username ?? "—"}
+                  Reviewed {visibleAccounts.filter((a) => viewedMap.has(a.id)).length} of{" "}
+                  {visibleAccounts.length}. Next: @{nextUnviewed.username ?? "—"}
                 </span>
                 <button
                   onClick={() => void analyzeAccount(nextUnviewed)}
@@ -426,7 +433,7 @@ export function LibraryPanel({ onLoad }: Props) {
                   className="inline-flex items-center gap-1 rounded-md border border-primary/60 px-2 py-1 font-medium text-primary hover:bg-primary/10 disabled:opacity-50"
                 >
                   <Play className="size-3" />
-                  Дальше
+                  Next
                 </button>
               </div>
             )}
@@ -434,12 +441,12 @@ export function LibraryPanel({ onLoad }: Props) {
             <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">
               {!activeRun && (
                 <div className="px-4 py-6 text-sm text-muted-foreground">
-                  Выберите прогон слева.
+                  Select a run on the left.
                 </div>
               )}
               {activeRun && visibleAccounts.length === 0 && (
                 <div className="px-4 py-6 text-sm text-muted-foreground">
-                  {busy ? "Загрузка…" : "Аккаунтов нет."}
+                  {busy ? "Loading…" : "No accounts found."}
                 </div>
               )}
               {visibleAccounts.map((a) => {
@@ -459,24 +466,24 @@ export function LibraryPanel({ onLoad }: Props) {
                       </span>
                       {seenAt && (
                         <span
-                          title={`Просмотрен ${ago(seenAt)}`}
+                          title={`Viewed ${ago(seenAt)}`}
                           className="inline-flex items-center gap-1 text-[10px] text-muted-foreground"
                         >
                           <Eye className="size-3" />
-                          {isLast ? "последний" : ago(seenAt)}
+                          {isLast ? "latest" : ago(seenAt)}
                         </span>
                       )}
                     </div>
 
                     <div className="flex flex-1 flex-wrap gap-x-5 gap-y-0.5 text-xs text-muted-foreground tabular">
-                      <span title="Постов">{fmtInt(a.items_count ?? st?.posts ?? 0)} постов</span>
-                      <span title="Фолловеров">
-                        {st?.followers != null ? fmtCompact(st.followers) : "—"} фолл.
+                      <span title="Posts">{fmtInt(a.items_count ?? st?.posts ?? 0)} posts</span>
+                      <span title="Followers">
+                        {st?.followers != null ? fmtCompact(st.followers) : "—"} followers
                       </span>
-                      <span title="Медианный ER">
+                      <span title="Median ER">
                         ER {st?.medianEr != null ? fmtPct(st.medianEr) : "—"}
                       </span>
-                      <span title="Медианные просмотры">
+                      <span title="Median views">
                         {st?.medianViews != null ? fmtCompact(st.medianViews) : "—"} views
                       </span>
                     </div>
@@ -491,7 +498,7 @@ export function LibraryPanel({ onLoad }: Props) {
                       }`}
                     >
                       <Play className="size-3" />
-                      {seenAt ? "Ещё раз" : "Проанализировать"}
+                      {seenAt ? "Re-open" : "Analyze"}
                     </button>
                   </div>
                 );

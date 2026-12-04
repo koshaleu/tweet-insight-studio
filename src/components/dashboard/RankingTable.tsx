@@ -9,13 +9,7 @@ import { ExternalLink } from "lucide-react";
 type Mode = "rate" | "volume" | "balanced";
 
 export type RankingDimension =
-  | "overall"
-  | "quality"
-  | "idea"
-  | "viral"
-  | "discussed"
-  | "saved"
-  | "underexposed";
+  "overall" | "quality" | "idea" | "viral" | "discussed" | "saved" | "underexposed";
 
 interface Props {
   posts: ScoredPost[];
@@ -189,7 +183,9 @@ export function RankingTable({ posts, dimension, limit = 50, bookmarksReliable }
                 <td className="px-3 py-3 text-right font-mono tabular">{fmtCompact(p.replies)}</td>
                 <td className="px-3 py-3 text-right font-mono tabular">{fmtCompact(p.retweets)}</td>
                 <td className="px-3 py-3 text-right font-mono tabular">{fmtCompact(p.quotes)}</td>
-                <td className="px-3 py-3 text-right font-mono tabular">{fmtCompact(p.bookmarks)}</td>
+                <td className="px-3 py-3 text-right font-mono tabular">
+                  {fmtCompact(p.bookmarks)}
+                </td>
                 <td className="px-3 py-3 text-right font-mono tabular">
                   {fmtPct(p.weighted_engagement_rate, 2)}
                 </td>

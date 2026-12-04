@@ -5,7 +5,9 @@ export function fmtInt(n: number): string {
 
 export function fmtCompact(n: number): string {
   if (!Number.isFinite(n)) return "0";
-  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(
+    n,
+  );
 }
 
 export function fmtPct(n: number, digits = 2): string {
@@ -34,8 +36,7 @@ export const SCORE_TOOLTIPS: Record<string, string> = {
   quality_score:
     "Quality = how strongly the post worked relative to views (weighted ER + percentile rates).",
   virality_score: "Virality = reach plus redistribution signals.",
-  idea_quality_score:
-    "Idea = reusable idea signal based on saves, retweets, quotes and likes.",
+  idea_quality_score: "Idea = reusable idea signal based on saves, retweets, quotes and likes.",
   conversation_score: "Conversation = replies and quotes relative to views.",
   amplification_score: "Amplification = retweets and quotes relative to views.",
   weighted_engagement_rate:

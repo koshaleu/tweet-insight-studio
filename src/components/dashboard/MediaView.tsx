@@ -22,9 +22,10 @@ export function MediaView({ filtered, allPosts, totalCount, bookmarksReliable }:
   const [sort, setSort] = useState<MediaSort>("media_lift");
   const [selected, setSelected] = useState<ScoredPost | null>(null);
 
-  const mediaPosts = useMemo(() => filtered.filter((p) => p.has_media && p.media.length > 0), [
-    filtered,
-  ]);
+  const mediaPosts = useMemo(
+    () => filtered.filter((p) => p.has_media && p.media.length > 0),
+    [filtered],
+  );
 
   const { baseline, baselineLowConfidence } = useMemo(() => {
     const nonMediaFiltered = filtered.filter((p) => !p.has_media);

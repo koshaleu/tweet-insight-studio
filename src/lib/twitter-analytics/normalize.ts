@@ -57,15 +57,12 @@ function safeDate(s: string | undefined): { iso: string; date: string; ts: numbe
 function detectAccount(raw: RawPost): { handle: string; name: string } {
   const u = raw.user;
   if (!u) return { handle: "", name: "" };
-  const handle =
-    u.core?.screen_name ?? u.screen_name ?? "";
+  const handle = u.core?.screen_name ?? u.screen_name ?? "";
   const name = u.core?.name ?? u.name ?? "";
   return { handle: handle ? String(handle) : "", name: name ? String(name) : "" };
 }
 
-export function normalizePost(
-  raw: RawPost,
-): (NormalizedPost & ContentClassification) | null {
+export function normalizePost(raw: RawPost): (NormalizedPost & ContentClassification) | null {
   const id = raw.id_str ? String(raw.id_str) : "";
   if (!id) return null;
 

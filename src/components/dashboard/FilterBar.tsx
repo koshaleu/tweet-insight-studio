@@ -26,9 +26,7 @@ export function FilterBar({
   const toggleLabel = (l: PostLabel) => {
     update(
       "labels",
-      filters.labels.includes(l)
-        ? filters.labels.filter((x) => x !== l)
-        : [...filters.labels, l],
+      filters.labels.includes(l) ? filters.labels.filter((x) => x !== l) : [...filters.labels, l],
     );
   };
 

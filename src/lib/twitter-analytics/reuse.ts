@@ -20,13 +20,10 @@ export function reuseRecommendation(
     return "Newsletter / LinkedIn / Carousel";
   if (p.idea_quality_score >= 85 && !ctx.bookmarksReliable && p.amplification_score >= 80)
     return "LinkedIn / Thread / Carousel";
-  if (p.virality_score >= 85 && p.amplification_score >= 80)
-    return "Short post / Hook pattern";
+  if (p.virality_score >= 85 && p.amplification_score >= 80) return "Short post / Hook pattern";
   if (p.conversation_score >= 85 && p.amplification_score < 70)
     return "Debate post / Use carefully";
-  if (p.quality_score >= 85 && p.views < ctx.medianViews)
-    return "Repost / Expand";
-  if (p.reach_score >= 85 && p.quality_score < 60)
-    return "Observe only / Do not copy blindly";
+  if (p.quality_score >= 85 && p.views < ctx.medianViews) return "Repost / Expand";
+  if (p.reach_score >= 85 && p.quality_score < 60) return "Observe only / Do not copy blindly";
   return "Reference only";
 }

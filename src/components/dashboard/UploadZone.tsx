@@ -23,8 +23,7 @@ export function UploadZone({ onLoad, error }: Props) {
           if (Array.isArray(parsed)) parsedList.push(...parsed);
           else parsedList.push(parsed);
         }
-        const name =
-          list.length === 1 ? list[0].name : `${list.length} files (${list[0].name}…)`;
+        const name = list.length === 1 ? list[0].name : `${list.length} files (${list[0].name}…)`;
         onLoad(parsedList, name);
       } catch (e) {
         onLoad(null, list[0]?.name ?? "upload");

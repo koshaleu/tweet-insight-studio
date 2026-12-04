@@ -75,9 +75,7 @@ interface Props {
 
 export function MediaGrid({ posts, sort, baseline, onSelect }: Props) {
   const sorted = useMemo(() => {
-    return [...posts].sort(
-      (a, b) => getValue(b, sort, baseline) - getValue(a, sort, baseline),
-    );
+    return [...posts].sort((a, b) => getValue(b, sort, baseline) - getValue(a, sort, baseline));
   }, [posts, sort, baseline]);
 
   if (sorted.length === 0) {

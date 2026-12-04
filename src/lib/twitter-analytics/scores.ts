@@ -63,7 +63,16 @@ function safeRate(num: number, views: number): number {
   return views > 0 ? num / views : 0;
 }
 
-function weighted(parts: { name: string; value: number; weight: number; raw?: number; enabled?: boolean; note?: string }[]): {
+function weighted(
+  parts: {
+    name: string;
+    value: number;
+    weight: number;
+    raw?: number;
+    enabled?: boolean;
+    note?: string;
+  }[],
+): {
   score: number;
   components: ScoreComponent[];
 } {
@@ -81,9 +90,7 @@ function weighted(parts: { name: string; value: number; weight: number; raw?: nu
   return { score, components };
 }
 
-export function score(
-  posts: (NormalizedPost & ContentClassification)[],
-): AnalyticsResult {
+export function score(posts: (NormalizedPost & ContentClassification)[]): AnalyticsResult {
   const n = posts.length;
 
   const base = posts.map((p) => {
@@ -115,12 +122,11 @@ export function score(
   const withBookmarksGtZero = base.filter((b) => b.bookmarks > 0).length;
   const bookmark_coverage = n > 0 ? withBookmarkData / n : 0;
   const bookmark_nonzero_coverage = n > 0 ? withBookmarksGtZero / n : 0;
-  const bookmark_reliable =
-    bookmark_coverage >= 0.5 && bookmark_nonzero_coverage >= 0.3;
+  const bookmark_reliable = bookmark_coverage >= 0.5 && bookmark_nonzero_coverage >= 0.3;
 
   // Bayesian smoothing prior — use median views * 0.25, fallback 1000
   const priorViews = Math.max(1000, med_views * 0.25);
-  const globalRate = (field: keyof typeof base[number]) => {
+  const globalRate = (field: keyof (typeof base)[number]) => {
     const total = base.reduce((s, b) => s + (b[field] as number), 0);
     const totalViews = base.reduce((s, b) => s + b.views, 0);
     return totalViews > 0 ? total / totalViews : 0;
@@ -130,10 +136,8 @@ export function score(
   const gRetweet = globalRate("retweets");
   const gQuote = globalRate("quotes");
   const gBookmark = globalRate("bookmarks");
-  const gEng =
-    gLike + gReply + gRetweet + gQuote + gBookmark;
-  const gWeighted =
-    gLike * 1 + gReply * 3 + gRetweet * 4 + gQuote * 5 + gBookmark * 6;
+  const gEng = gLike + gReply + gRetweet + gQuote + gBookmark;
+  const gWeighted = gLike * 1 + gReply * 3 + gRetweet * 4 + gQuote * 5 + gBookmark * 6;
   const gConvo = gReply + gQuote;
   const gAmp = gRetweet + gQuote;
 
@@ -170,27 +174,54 @@ export function score(
     // Quality
     const qualityParts = bookmark_reliable
       ? [
-          { name: "Weighted ER", value: weighted_engagement_rate_score[i], weight: 25, raw: b.weighted_engagement_rate },
+          {
+            name: "Weighted ER",
+            value: weighted_engagement_rate_score[i],
+            weight: 25,
+            raw: b.weighted_engagement_rate,
+          },
           { name: "Like rate", value: like_rate_score[i], weight: 20, raw: b.like_rate },
           { name: "Retweet rate", value: retweet_rate_score[i], weight: 20, raw: b.retweet_rate },
           { name: "Reply rate", value: reply_rate_score[i], weight: 15, raw: b.reply_rate },
           { name: "Quote rate", value: quote_rate_score[i], weight: 10, raw: b.quote_rate },
-          { name: "Bookmark rate", value: bookmark_rate_score[i], weight: 10, raw: b.bookmark_rate },
+          {
+            name: "Bookmark rate",
+            value: bookmark_rate_score[i],
+            weight: 10,
+            raw: b.bookmark_rate,
+          },
         ]
       : [
-          { name: "Weighted ER", value: weighted_engagement_rate_score[i], weight: 30, raw: b.weighted_engagement_rate },
+          {
+            name: "Weighted ER",
+            value: weighted_engagement_rate_score[i],
+            weight: 30,
+            raw: b.weighted_engagement_rate,
+          },
           { name: "Like rate", value: like_rate_score[i], weight: 25, raw: b.like_rate },
           { name: "Retweet rate", value: retweet_rate_score[i], weight: 25, raw: b.retweet_rate },
           { name: "Reply rate", value: reply_rate_score[i], weight: 10, raw: b.reply_rate },
           { name: "Quote rate", value: quote_rate_score[i], weight: 10, raw: b.quote_rate },
-          { name: "Bookmark rate", value: bookmark_rate_score[i], weight: 0, raw: b.bookmark_rate, enabled: false, note: "partial bookmark data" },
+          {
+            name: "Bookmark rate",
+            value: bookmark_rate_score[i],
+            weight: 0,
+            raw: b.bookmark_rate,
+            enabled: false,
+            note: "partial bookmark data",
+          },
         ];
     const quality = weighted(qualityParts);
 
     // Idea
     const ideaParts = bookmark_reliable
       ? [
-          { name: "Bookmark rate", value: bookmark_rate_score[i], weight: 40, raw: b.bookmark_rate },
+          {
+            name: "Bookmark rate",
+            value: bookmark_rate_score[i],
+            weight: 40,
+            raw: b.bookmark_rate,
+          },
           { name: "Retweet rate", value: retweet_rate_score[i], weight: 30, raw: b.retweet_rate },
           { name: "Like rate", value: like_rate_score[i], weight: 20, raw: b.like_rate },
           { name: "Quote rate", value: quote_rate_score[i], weight: 10, raw: b.quote_rate },
@@ -200,28 +231,50 @@ export function score(
           { name: "Quote rate", value: quote_rate_score[i], weight: 25, raw: b.quote_rate },
           { name: "Like rate", value: like_rate_score[i], weight: 25, raw: b.like_rate },
           { name: "Reply rate", value: reply_rate_score[i], weight: 10, raw: b.reply_rate },
-          { name: "Bookmark rate", value: bookmark_rate_score[i], weight: 0, raw: b.bookmark_rate, enabled: false, note: "partial bookmark data" },
+          {
+            name: "Bookmark rate",
+            value: bookmark_rate_score[i],
+            weight: 0,
+            raw: b.bookmark_rate,
+            enabled: false,
+            note: "partial bookmark data",
+          },
         ];
     const idea = weighted(ideaParts);
 
     // Virality
     const virality = weighted([
       { name: "Reach", value: reach_score[i], weight: 40, raw: b.views },
-      { name: "Amplification rate", value: amplification_rate_score[i], weight: 30, raw: b.amplification_rate },
+      {
+        name: "Amplification rate",
+        value: amplification_rate_score[i],
+        weight: 30,
+        raw: b.amplification_rate,
+      },
       { name: "Retweet rate", value: retweet_rate_score[i], weight: 20, raw: b.retweet_rate },
       { name: "Quote rate", value: quote_rate_score[i], weight: 10, raw: b.quote_rate },
     ]);
 
     // Conversation
     const convo = weighted([
-      { name: "Conversation rate", value: conversation_rate_score[i], weight: 70, raw: b.conversation_rate },
+      {
+        name: "Conversation rate",
+        value: conversation_rate_score[i],
+        weight: 70,
+        raw: b.conversation_rate,
+      },
       { name: "Reply rate", value: reply_rate_score[i], weight: 20, raw: b.reply_rate },
       { name: "Quote rate", value: quote_rate_score[i], weight: 10, raw: b.quote_rate },
     ]);
 
     // Amplification
     const amp = weighted([
-      { name: "Amplification rate", value: amplification_rate_score[i], weight: 60, raw: b.amplification_rate },
+      {
+        name: "Amplification rate",
+        value: amplification_rate_score[i],
+        weight: 60,
+        raw: b.amplification_rate,
+      },
       { name: "Retweet rate", value: retweet_rate_score[i], weight: 25, raw: b.retweet_rate },
       { name: "Quote rate", value: quote_rate_score[i], weight: 15, raw: b.quote_rate },
     ]);
@@ -264,12 +317,36 @@ export function score(
     );
 
     const breakdowns: Record<string, ScoreBreakdown> = {
-      overall_score: { scoreName: "Overall", finalScore: overall.score, components: overall.components },
-      quality_score: { scoreName: "Quality", finalScore: quality.score, components: quality.components },
-      idea_quality_score: { scoreName: "Idea", finalScore: idea.score, components: idea.components },
-      virality_score: { scoreName: "Virality", finalScore: virality.score, components: virality.components },
-      conversation_score: { scoreName: "Conversation", finalScore: convo.score, components: convo.components },
-      amplification_score: { scoreName: "Amplification", finalScore: amp.score, components: amp.components },
+      overall_score: {
+        scoreName: "Overall",
+        finalScore: overall.score,
+        components: overall.components,
+      },
+      quality_score: {
+        scoreName: "Quality",
+        finalScore: quality.score,
+        components: quality.components,
+      },
+      idea_quality_score: {
+        scoreName: "Idea",
+        finalScore: idea.score,
+        components: idea.components,
+      },
+      virality_score: {
+        scoreName: "Virality",
+        finalScore: virality.score,
+        components: virality.components,
+      },
+      conversation_score: {
+        scoreName: "Conversation",
+        finalScore: convo.score,
+        components: convo.components,
+      },
+      amplification_score: {
+        scoreName: "Amplification",
+        finalScore: amp.score,
+        components: amp.components,
+      },
     };
 
     const reuse = reuseRecommendation(
@@ -328,7 +405,10 @@ export function score(
     );
   }
 
-  const dates = scored.map((s) => s.created_ts).filter((t) => t > 0).sort((a, b) => a - b);
+  const dates = scored
+    .map((s) => s.created_ts)
+    .filter((t) => t > 0)
+    .sort((a, b) => a - b);
 
   // accounts
   const accMap = new Map<string, { handle: string; name: string; count: number }>();

@@ -67,14 +67,13 @@ export function ScoreCell({ post, scoreKey }: Props) {
                         weight {c.weight}%
                       </span>
                     </div>
-                    {c.note && (
-                      <div className="text-[11px] text-warning mt-0.5">{c.note}</div>
-                    )}
+                    {c.note && <div className="text-[11px] text-warning mt-0.5">{c.note}</div>}
                   </div>
                   <div className="text-right font-mono text-xs tabular shrink-0">
                     <div className="text-foreground">p{c.percentile.toFixed(0)}</div>
                     <div className="text-muted-foreground">
-                      raw {typeof c.rawValue === "number" && c.rawValue < 1 && c.rawValue > 0
+                      raw{" "}
+                      {typeof c.rawValue === "number" && c.rawValue < 1 && c.rawValue > 0
                         ? fmtPct(c.rawValue, 3)
                         : fmtCompact(c.rawValue)}
                     </div>

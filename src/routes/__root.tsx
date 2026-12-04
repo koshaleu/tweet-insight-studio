@@ -11,7 +11,6 @@ import {
 import { ThemeProvider } from "@/components/theme-provider";
 import appCss from "../styles.css?url";
 
-
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -74,18 +73,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Tweet Insight Studio visualizes Twitter post data from JSON uploads for in-depth analytics." },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Tweet Insight Studio visualizes Twitter post data from JSON uploads for in-depth analytics." },
+      { title: "Tweet Insight Studio" },
+      {
+        name: "description",
+        content:
+          "Tweet Insight Studio visualizes Twitter/X post data from JSON uploads for in-depth analytics.",
+      },
+      { property: "og:title", content: "Tweet Insight Studio" },
+      {
+        property: "og:description",
+        content:
+          "Tweet Insight Studio visualizes Twitter/X post data from JSON uploads for in-depth analytics.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
-      { name: "twitter:title", content: "Lovable App" },
-      { name: "twitter:description", content: "Tweet Insight Studio visualizes Twitter post data from JSON uploads for in-depth analytics." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0a87b56c-d133-4dbd-b1fd-8fefece93abd/id-preview-39d93e65--b79be57b-e7b9-4c86-ac39-e4264e6cba5d.lovable.app-1780156831598.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/0a87b56c-d133-4dbd-b1fd-8fefece93abd/id-preview-39d93e65--b79be57b-e7b9-4c86-ac39-e4264e6cba5d.lovable.app-1780156831598.png" },
+      { name: "twitter:title", content: "Tweet Insight Studio" },
+      {
+        name: "twitter:description",
+        content:
+          "Tweet Insight Studio visualizes Twitter/X post data from JSON uploads for in-depth analytics.",
+      },
     ],
     links: [
       {
@@ -130,4 +137,3 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
-

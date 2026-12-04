@@ -39,7 +39,8 @@ function TopPost({
           {title}
         </span>
         <span className="font-mono text-sm font-semibold text-primary tabular">
-          {scoreLabel ? `${scoreLabel} ` : ""}{score.toFixed(1)}
+          {scoreLabel ? `${scoreLabel} ` : ""}
+          {score.toFixed(1)}
         </span>
       </div>
       <p className="text-sm leading-relaxed text-foreground whitespace-pre-wrap">
@@ -145,7 +146,9 @@ export function OverviewView({ result }: Props) {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {topOverall && <TopPost title="Best overall" post={topOverall} scoreKey="overall_score" />}
-        {topQuality && <TopPost title="Highest quality" post={topQuality} scoreKey="quality_score" />}
+        {topQuality && (
+          <TopPost title="Highest quality" post={topQuality} scoreKey="quality_score" />
+        )}
         {topGem ? (
           <TopPost title="Top underexposed gem" post={topGem} scoreKey="quality_score" />
         ) : (
@@ -156,7 +159,9 @@ export function OverviewView({ result }: Props) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {topViral && <TopPost title="Most viral by reach" post={topViral} scoreKey="virality_score" />}
+        {topViral && (
+          <TopPost title="Most viral by reach" post={topViral} scoreKey="virality_score" />
+        )}
         {topEfficient && (
           <TopPost
             title="Most efficient (WER)"

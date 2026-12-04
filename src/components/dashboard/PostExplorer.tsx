@@ -96,7 +96,11 @@ export function PostExplorer({ posts }: { posts: ScoredPost[] }) {
                   <span className="inline-flex items-center gap-1">
                     {c.label}
                     {sortKey === c.key &&
-                      (dir === "asc" ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />)}
+                      (dir === "asc" ? (
+                        <ArrowUp className="size-3" />
+                      ) : (
+                        <ArrowDown className="size-3" />
+                      ))}
                   </span>
                 </th>
               ))}

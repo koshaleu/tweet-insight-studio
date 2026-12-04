@@ -86,15 +86,30 @@ function summarize(ps: ScoredPost[]): Omit<Row, "key"> {
   return {
     count: ps.length,
     medianViews: quantile(viewsSorted, 0.5),
-    medianER: quantile([...ps.map((p) => p.engagement_rate)].sort((a, b) => a - b), 0.5),
+    medianER: quantile(
+      [...ps.map((p) => p.engagement_rate)].sort((a, b) => a - b),
+      0.5,
+    ),
     medianWER: quantile(
       [...ps.map((p) => p.weighted_engagement_rate)].sort((a, b) => a - b),
       0.5,
     ),
-    medianQuality: quantile([...ps.map((p) => p.quality_score)].sort((a, b) => a - b), 0.5),
-    medianIdea: quantile([...ps.map((p) => p.idea_quality_score)].sort((a, b) => a - b), 0.5),
-    medianAmp: quantile([...ps.map((p) => p.amplification_score)].sort((a, b) => a - b), 0.5),
-    medianConvo: quantile([...ps.map((p) => p.conversation_score)].sort((a, b) => a - b), 0.5),
+    medianQuality: quantile(
+      [...ps.map((p) => p.quality_score)].sort((a, b) => a - b),
+      0.5,
+    ),
+    medianIdea: quantile(
+      [...ps.map((p) => p.idea_quality_score)].sort((a, b) => a - b),
+      0.5,
+    ),
+    medianAmp: quantile(
+      [...ps.map((p) => p.amplification_score)].sort((a, b) => a - b),
+      0.5,
+    ),
+    medianConvo: quantile(
+      [...ps.map((p) => p.conversation_score)].sort((a, b) => a - b),
+      0.5,
+    ),
     views_p75: quantile(viewsSorted, 0.75),
     views_mean: mean(ps.map((p) => p.views)),
     views_max: ps.reduce((m, p) => Math.max(m, p.views), 0),
@@ -224,7 +239,13 @@ function PatternCard({
                 width={48}
               />
               <Tooltip content={<ChartTooltip metric={metric} fmt={fmt} />} />
-              <Line type="monotone" dataKey={metric} stroke="var(--color-chart-1)" strokeWidth={2} dot={false} />
+              <Line
+                type="monotone"
+                dataKey={metric}
+                stroke="var(--color-chart-1)"
+                strokeWidth={2}
+                dot={false}
+              />
             </LineChart>
           )}
         </ResponsiveContainer>
@@ -303,7 +324,10 @@ export function PatternsView({ posts }: { posts: ScoredPost[] }) {
     [posts],
   );
   const byLang = useMemo(
-    () => aggregate(posts, (p) => p.lang).sort((a, b) => b.count - a.count).slice(0, 8),
+    () =>
+      aggregate(posts, (p) => p.lang)
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 8),
     [posts],
   );
 
@@ -331,24 +355,9 @@ export function PatternsView({ posts }: { posts: ScoredPost[] }) {
         <PatternCard title="Word count" data={byWords} metric={metric} fmt={fmt} />
         <PatternCard title="With media vs text only" data={byMedia} metric={metric} fmt={fmt} />
         <PatternCard title="Original vs quote" data={byQuote} metric={metric} fmt={fmt} />
-        <PatternCard
-          title="Hook type (heuristic)"
-          data={byHook}
-          metric={metric}
-          fmt={fmt}
-        />
-        <PatternCard
-          title="Format type (heuristic)"
-          data={byFormat}
-          metric={metric}
-          fmt={fmt}
-        />
-        <PatternCard
-          title="Content job (heuristic)"
-          data={byJob}
-          metric={metric}
-          fmt={fmt}
-        />
+        <PatternCard title="Hook type (heuristic)" data={byHook} metric={metric} fmt={fmt} />
+        <PatternCard title="Format type (heuristic)" data={byFormat} metric={metric} fmt={fmt} />
+        <PatternCard title="Content job (heuristic)" data={byJob} metric={metric} fmt={fmt} />
         <PatternCard title="Day of week" data={byDow} metric={metric} fmt={fmt} />
         <div className="md:col-span-2">
           <PatternCard title="By month" data={byMonth} chart="line" metric={metric} fmt={fmt} />

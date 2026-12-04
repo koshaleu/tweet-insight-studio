@@ -1,10 +1,5 @@
 import { useMemo, useState, useCallback } from "react";
-import type {
-  AnalyticsResult,
-  Filters,
-  PostLabel,
-  ScoredPost,
-} from "@/lib/twitter-analytics";
+import type { AnalyticsResult, Filters, PostLabel, ScoredPost } from "@/lib/twitter-analytics";
 
 const ALL_LABELS: PostLabel[] = [
   "Viral Post",
@@ -58,9 +53,7 @@ export function useFilteredPosts(result: AnalyticsResult | null) {
       });
     }
     const fromTs = filters.dateFrom ? new Date(filters.dateFrom).getTime() : -Infinity;
-    const toTs = filters.dateTo
-      ? new Date(filters.dateTo).getTime() + 86400000
-      : Infinity;
+    const toTs = filters.dateTo ? new Date(filters.dateTo).getTime() + 86400000 : Infinity;
     return result.posts.filter((p) => {
       if (p.created_ts < fromTs || p.created_ts > toTs) return false;
       if (filters.lang !== "all" && p.lang !== filters.lang) return false;
